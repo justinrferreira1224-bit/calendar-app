@@ -118,6 +118,11 @@
   .task-item-bible .task-title.done { color: #888; }
   .task-item-bible .task-meta { color: #444; }
   .task-item-bible .info-icon { border-color: rgba(0,0,0,0.5); color: rgba(0,0,0,0.7); }
+  .swipe-content.task-item-buddy {
+    background: #ec407a;
+    border: 1.5px solid #fff;
+    box-shadow: 0 4px 16px rgba(236,64,122,0.4);
+  }
   .swipe-content.task-item-app {
     background: #c62828;
     border: 1.5px solid #fff;
@@ -576,6 +581,17 @@
   </div>
 </div>
 
+<div class="sheet-backdrop" id="buddyBackdrop">
+  <div class="sheet">
+    <h3 id="buddyBookTitle">Buddy Read</h3>
+    <div id="buddyPages" style="font-size:26px;font-weight:800;text-align:center;padding:14px 0 18px;"></div>
+    <div class="sheet-actions">
+      <button class="btn btn-secondary" onclick="closeBuddy()">close</button>
+      <button class="btn btn-primary" id="buddyDoneBtn" onclick="finishBuddy()">done</button>
+    </div>
+  </div>
+</div>
+
 <div class="sheet-backdrop" id="bibleBackdrop">
   <div class="sheet">
     <h3>Bible Study</h3>
@@ -681,7 +697,7 @@
   // One-off weekly routine boxes: each lives on a single weekday and gets a start/end time when tapped.
   const SIMPLE_ROUTINES = { 0: 'Church', 2: 'Check Emails', 4: 'Laundry', 5: 'Job Searching', 6: 'Book Next Week' };
   const DAILY_ROUTINES = ['Coding App Work']; // on every day, you pick start and end time
-  const DAY_ROUTINES = { 'Pickleball': [0, 6], 'Duolingo': [0, 3, 5, 6], 'Bible Study': [2, 3, 4] }; // boxes that live on specific weekdays (Sun=0)
+  const DAY_ROUTINES = { 'Pickleball': [0, 6], 'Duolingo': [0, 3, 5, 6], 'Bible Study': [2, 3, 4], 'Buddy Read': [0, 1, 2, 3, 4, 5, 6] }; // boxes that live on specific weekdays (Sun=0)
   const SIMPLE_TITLES = Object.values(SIMPLE_ROUTINES).concat(DAILY_ROUTINES, Object.keys(DAY_ROUTINES));
   for (let day = 0; day < 7; day++) {
     state.routines[day] = state.routines[day].filter(t => !SIMPLE_TITLES.includes(t.title) || t.title === SIMPLE_ROUTINES[day] || DAILY_ROUTINES.includes(t.title) || (DAY_ROUTINES[t.title] && DAY_ROUTINES[t.title].includes(day)));
@@ -780,7 +796,7 @@
   let pendingMonthlyObj = null;
   // Fixed lengths (minutes) for the weekly/monthly routine boxes. Anything not listed asks for a start AND end time.
   const ROUTINE_DURS = { 'church': 120, 'check emails': 30, 'laundry': 150, 'job searching': 60, 'book next week': 60,
-    'grocery shop': 90, 'shop for chapo': 60, 'household shopping': 60, 'chapo bath': 60, 'car wash': 90, 'clean house': 90, 'meal prep': 150, 'pickleball': 120, 'duolingo': 30, 'bible study': 30 };
+    'grocery shop': 90, 'shop for chapo': 60, 'household shopping': 60, 'chapo bath': 60, 'car wash': 90, 'clean house': 90, 'meal prep': 150, 'pickleball': 120, 'duolingo': 30, 'bible study': 30, 'buddy read': 45 };
   const routineDur = name => ROUTINE_DURS[String(name || '').trim().toLowerCase()] || 0;
   let pendingRange = false; // simple weekly routine (Church, Laundry...) scheduled with a start/end time
   const CODING_APPS = ['Vegas Beta', 'Calendar App'];
@@ -2821,7 +2837,7 @@
       // Scheduled weekly/monthly routine items (Church, Laundry, Grocery shop...) use the same black card; tap to mark done.
       item.classList.add('task-item-monthly');
       item.style.cursor = 'pointer';
-      item.addEventListener('click', () => t.title === 'Coding App Work' ? openAppTodos(t) : t.title === 'Church' ? openChurch(t) : t.title === 'Bible Study' ? openBible(t) : toggleDone(t));
+      item.addEventListener('click', () => t.title === 'Coding App Work' ? openAppTodos(t) : t.title === 'Church' ? openChurch(t) : t.title === 'Bible Study' ? openBible(t) : t.title === 'Buddy Read' ? openBuddy(t) : toggleDone(t));
     }
     if (t.commute) {
       item.classList.add('task-item-commute');
@@ -2831,6 +2847,7 @@
     if (t.title === 'Coding App Work' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-app');
     if (t.title === 'Duolingo' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-duo');
     if (t.title === 'Bible Study' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-bible');
+    if (t.title === 'Buddy Read' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-buddy');
     if ((!isRoutine && !passive && t.title === 'Pickleball') || (isRoutine && options.routineTemplate && t.title === 'Pickleball' && (routineDay === 0 || routineDay === 6))) item.classList.add('task-item-pickle');
     if (isRoutine && options.routineTemplate && t.title === 'Workout') {
       item.style.cursor = 'pointer';
@@ -2964,12 +2981,54 @@
   function biblePassageIdx(task) {
     if (task.done && task.passageIdx != null) return task.passageIdx;
     const all = bibleTasks();
-    const done = all.filter(x => x.t.done).length;
+    const used = new Set(all.filter(x => x.t.done && x.t.passageIdx != null).map(x => x.t.passageIdx));
     const pending = all.filter(x => !x.t.done);
-    const pos = pending.findIndex(x => x.t.id === task.id);
-    return (Number(state.bibleStart) || 0) + done + Math.max(0, pos);
+    const pos = Math.max(0, pending.findIndex(x => x.t.id === task.id));
+    let i = Number(state.bibleStart) || 0, left = pos;
+    for (;; i++) { if (used.has(i)) continue; if (left === 0) break; left--; }
+    return i;
   }
   function biblePassageText(task) { return bibleLabel(biblePassageIdx(task)); }
+  // ---- Buddy Read: 15 pages per session, moves forward when you mark a session done ----
+  const BUDDY_PAGES = 15;
+  function buddyTasks() {
+    const out = [];
+    Object.keys(state.tasks).sort().forEach(d => (state.tasks[d] || []).forEach(t => { if (t.title === 'Buddy Read') out.push({ d, t }); }));
+    return out.sort((a, b) => (a.d + (a.t.time || '')).localeCompare(b.d + (b.t.time || '')));
+  }
+  function buddyIdx(task) {
+    if (task.done && task.sessionIdx != null) return task.sessionIdx;
+    const all = buddyTasks();
+    const used = new Set(all.filter(x => x.t.done && x.t.sessionIdx != null).map(x => x.t.sessionIdx));
+    const pending = all.filter(x => !x.t.done);
+    const pos = Math.max(0, pending.findIndex(x => x.t.id === task.id));
+    let i = 0, left = pos;
+    for (;; i++) { if (used.has(i)) continue; if (left === 0) break; left--; }
+    return i;
+  }
+  function buddyPagesText(task) {
+    const start = (Number(state.buddyStartPage) || 0) + buddyIdx(task) * BUDDY_PAGES + 1;
+    return 'Pages ' + start + '–' + (start + BUDDY_PAGES - 1);
+  }
+  let buddyTask = null;
+  function openBuddy(task) {
+    buddyTask = task;
+    const st = (state.tasks[task._dateKey || selectedDate] || []).find(x => x.id === task.id) || task;
+    document.getElementById('buddyBookTitle').textContent = state.buddyBook ? 'Buddy Read — ' + state.buddyBook : 'Buddy Read';
+    document.getElementById('buddyPages').textContent = buddyPagesText(st);
+    document.getElementById('buddyDoneBtn').textContent = st.done ? 'undo done' : 'done';
+    document.getElementById('buddyBackdrop').classList.add('open');
+  }
+  function closeBuddy() { document.getElementById('buddyBackdrop').classList.remove('open'); }
+  function finishBuddy() {
+    const st = buddyTask && (state.tasks[buddyTask._dateKey || selectedDate] || []).find(x => x.id === buddyTask.id);
+    if (st) {
+      if (!st.done) { st.sessionIdx = buddyIdx(st); st.done = true; } else { st.done = false; delete st.sessionIdx; }
+      save(); renderTasks(); renderCalendar();
+    }
+    closeBuddy();
+  }
+
   let bibleTask = null;
   function openBible(task) {
     bibleTask = task;
