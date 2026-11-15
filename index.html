@@ -1269,11 +1269,15 @@
         sel.appendChild(o);
       };
       select.innerHTML = '';
-      for (let m = 0; m < 24 * 60; m += 30) {
-        if (insideBusy(m)) continue;
-        if (nextBusyAfter(m) - m < 30) continue;
+      // every 5 minutes, plus the exact minute each booked thing ends, so you can start right after it
+      const startCands = new Set();
+      for (let m = 0; m < 24 * 60; m += 5) startCands.add(m);
+      busy.forEach(b => { if (b.end > 0 && b.end < 24 * 60) startCands.add(b.end); });
+      Array.from(startCands).sort((a, b) => a - b).forEach(m => {
+        if (insideBusy(m)) return;
+        if (nextBusyAfter(m) - m < 5) return;
         addOpt(select, m);
-      }
+      });
       if (!select.options.length) { const o = document.createElement('option'); o.value = ''; o.textContent = 'No free time that day'; select.appendChild(o); }
       const fillEnds = () => {
         endSelect.innerHTML = '';
@@ -1281,8 +1285,8 @@
         const st = timeToMinutes(select.value);
         const limit = Math.min(nextBusyAfter(st + 1), isShift ? st + 16 * 60 : 24 * 60);
         const ends = [];
-        for (let m = st + 30; m <= limit; m += 30) ends.push(m);
-        if (limit > st && limit % 30 !== 0) ends.push(limit);
+        for (let m = st + 5; m <= limit; m += 5) ends.push(m);
+        if (limit > st && Number.isFinite(limit) && ends[ends.length - 1] !== limit) ends.push(limit);
         ends.forEach(m => addOpt(endSelect, m));
         const pref = ends.indexOf(st + (isShift ? 9 * 60 : 60)) >= 0 ? st + (isShift ? 9 * 60 : 60) : ends[0];
         if (pref != null) endSelect.value = minutesToTime(pref % (24 * 60));
@@ -1309,16 +1313,22 @@
         const spillEnd = (h * 60 + m + (Number(t.dur) || 0)) - 24 * 60;
         if (spillEnd > 0) busy.push({ start: 0, end: spillEnd });
       });
+      // something starting late tonight can run into tomorrow's early plans, so count those too
+      (state.tasks[addDays(pendingWorkoutDate, 1)] || []).filter(t => t.time).forEach(t => { const st = timeToMinutes(t.time); busy.push({ start: st + 24 * 60, end: st + 24 * 60 + (Number(t.dur) || 0) }); });
       const overlaps = (startMin, endMin) => busy.some(b => startMin < b.end && endMin > b.start);
 
-      for (let startMin = 0; startMin < 24 * 60; startMin += 30) {
+      // every 5 minutes, plus the exact minute each booked thing ends, so you can start right after it
+      const startCands = new Set();
+      for (let m = 0; m < 24 * 60; m += 5) startCands.add(m);
+      busy.forEach(b => { if (b.end > 0 && b.end < 24 * 60) startCands.add(b.end); });
+      Array.from(startCands).sort((a, b) => a - b).forEach(startMin => {
         const endMin = startMin + pendingScheduleDur;
-        if (overlaps(startMin, endMin)) continue;
+        if (overlaps(startMin, endMin)) return;
         const opt = document.createElement('option');
         opt.value = minutesToTime(startMin);
         opt.textContent = fmtTime(opt.value);
         select.appendChild(opt);
-      }
+      });
       endSelect.style.display = 'none';
     }
     document.getElementById('workoutTimeBackdrop').classList.add('open');
