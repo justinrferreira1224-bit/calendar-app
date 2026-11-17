@@ -374,6 +374,26 @@
     background: #161616; box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
   }
 
+  /* ---- Movie Report ---- */
+  .mv-screen { position: fixed; inset: 0; background: #0a0a0a; z-index: 25; display: none; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
+  .mv-screen.open { display: flex; }
+  .mv-top { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; }
+  .mv-top h2 { font-size: 18px; font-weight: 800; }
+  .mv-icon { font-size: 26px; line-height: 1; color: #fff; width: 36px; cursor: pointer; }
+  .mv-tabs { display: flex; gap: 8px; padding: 6px 16px 10px; }
+  .mv-tab { flex: 1; text-align: center; padding: 10px 0; border-radius: 10px; background: #1a1a1a; border: 1.5px solid #333; color: #aaa; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .mv-tab.on { background: #5c5c61; border-color: #fff; color: #fff; }
+  .mv-list { position: relative; flex: 1; overflow-y: auto; padding: 0 34px 40px 16px; -webkit-overflow-scrolling: touch; }
+  .mv-sec { position: sticky; top: 0; background: #0a0a0a; color: #aaa; font-size: 12px; font-weight: 800; padding: 6px 0 4px; border-bottom: 1px solid #2a2a2a; z-index: 2; }
+  .mv-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid #1c1c1c; cursor: pointer; }
+  .mv-title { font-size: 15px; font-weight: 700; color: #fff; }
+  .mv-sub { font-size: 11px; color: #888; margin-top: 2px; }
+  .mv-score { font-size: 20px; font-weight: 800; color: #fff; }
+  .mv-index { position: absolute; right: 4px; top: 110px; bottom: 20px; width: 22px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; z-index: 3; touch-action: none; }
+  .mv-index div { font-size: 10px; font-weight: 800; color: #4da3ff; line-height: 1; padding: 1px 0; }
+  .mv-form { padding: 6px 16px 30px; overflow-y: auto; }
+  .mv-form label { display: block; font-size: 11px; font-weight: 700; color: #888; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+
   /* ---- Workout session (mini-game walkthrough) ---- */
   .workout-session {
     position: fixed; inset: 0; background: #0a0a0a; z-index: 50;
@@ -645,6 +665,50 @@
   <div class="ws-body" id="wsBody"></div>
 </div>
 <input type="file" id="wsPhotoInput" accept="image/*" style="display:none;">
+
+<div class="mv-screen" id="movieScreen">
+  <div class="mv-top">
+    <span class="mv-icon" onclick="closeMovieScreen()">&larr;</span>
+    <h2>Movie Report</h2>
+    <span class="mv-icon" id="mvAddBtn" onclick="openMovieAdd()" style="text-align:right;">+</span>
+  </div>
+  <div class="mv-tabs">
+    <div class="mv-tab on" id="mvTabWatch" onclick="setMovieTab('watch')">To Watch</div>
+    <div class="mv-tab" id="mvTabSeen" onclick="setMovieTab('seen')">Watched</div>
+  </div>
+  <div class="mv-list" id="mvList"></div>
+  <div class="mv-index" id="mvIndex"></div>
+</div>
+
+<div class="mv-screen" id="movieAddScreen" style="z-index:26;">
+  <div class="mv-top">
+    <span class="mv-icon" onclick="closeMovieAdd()">&larr;</span>
+    <h2>Add a movie</h2>
+    <span style="width:36px;"></span>
+  </div>
+  <div class="mv-form">
+    <label>Movie name</label>
+    <input class="sheet-input" id="mvName" placeholder="Movie name" autocomplete="off">
+    <label>Category</label>
+    <input class="sheet-input" id="mvCat" list="mvCatList" placeholder="Category (Action, Comedy, Horror...)" autocomplete="off">
+    <datalist id="mvCatList"><option value="Action"><option value="Animation"><option value="Comedy"><option value="Crime"><option value="Documentary"><option value="Drama"><option value="Fantasy"><option value="Horror"><option value="Mystery"><option value="Romance"><option value="Sci-Fi"><option value="Thriller"></datalist>
+    <label>Director</label>
+    <input class="sheet-input" id="mvDir" placeholder="Director" autocomplete="off">
+    <label>Duration (minutes)</label>
+    <input class="sheet-input" id="mvDur" type="number" inputmode="numeric" placeholder="e.g. 120">
+    <div class="sheet-actions" style="margin-top:18px;">
+      <button class="btn btn-secondary" onclick="closeMovieAdd()">cancel</button>
+      <button class="btn btn-primary" onclick="saveMovie()">save</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="movieDetailBackdrop">
+  <div class="sheet">
+    <h3 id="mvDetailTitle"></h3>
+    <div id="mvDetailBody"></div>
+  </div>
+</div>
 
 <script>
   let state = JSON.parse(localStorage.getItem('cal_state') || '{}');
@@ -1223,12 +1287,100 @@
     }
 
     html += `
-      <div class="hour-block" style="margin-top:12px;background:#00897b;border:1.5px solid #fff;padding:8px 12px;height:44px;box-sizing:border-box;display:flex;align-items:center;">
+      <div class="hour-block" onclick="openMovieScreen()" style="cursor:pointer;margin-top:12px;background:#5c5c61;border:1.5px solid #fff;padding:8px 12px;height:44px;box-sizing:border-box;display:flex;align-items:center;">
         <div style="font-weight:700;font-size:13px;color:#fff;">Movie Report</div>
       </div>`;
 
     document.getElementById('reportBody').innerHTML = html;
     refreshDeposits(ymKey).then(changed => { if (changed && document.getElementById('view-report').classList.contains('active') && reportMonthKey() === ymKey) renderReport(); });
+  }
+
+  // ---- Movie Report: movies to watch / watched, alphabetical with a contacts-style A-Z index ----
+  const movieList = () => (state.movies = Array.isArray(state.movies) ? state.movies : []);
+  let movieTab = 'watch';
+  let movieOpenId = null;
+  function fmtMovieDur(m) { m = Number(m); if (!m) return ''; const h = Math.floor(m / 60), r = m % 60; return (h ? h + 'h ' : '') + (r || !h ? r + 'm' : '').trim(); }
+  function openMovieScreen() { movieTab = 'watch'; document.getElementById('movieScreen').classList.add('open'); renderMovies(); }
+  function closeMovieScreen() { document.getElementById('movieScreen').classList.remove('open'); }
+  function setMovieTab(t) { movieTab = t; renderMovies(); document.getElementById('mvList').scrollTop = 0; }
+  function renderMovies() {
+    const all = movieList();
+    const seen = movieTab === 'seen';
+    document.getElementById('mvTabWatch').className = 'mv-tab' + (!seen ? ' on' : '');
+    document.getElementById('mvTabSeen').className = 'mv-tab' + (seen ? ' on' : '');
+    document.getElementById('mvTabWatch').textContent = 'To Watch (' + all.filter(m => !m.watched).length + ')';
+    document.getElementById('mvTabSeen').textContent = 'Watched (' + all.filter(m => m.watched).length + ')';
+    document.getElementById('mvAddBtn').style.visibility = seen ? 'hidden' : 'visible'; // add only lives in To Watch
+    const list = all.filter(m => !!m.watched === seen).sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
+    const box = document.getElementById('mvList');
+    const groups = {};
+    list.forEach(m => { const c = (m.title.trim()[0] || '#').toUpperCase(); const k = /[A-Z]/.test(c) ? c : '#'; (groups[k] = groups[k] || []).push(m); });
+    const keys = Object.keys(groups).sort((a, b) => a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b));
+    if (!list.length) {
+      box.innerHTML = '<div style="opacity:.6;font-size:13px;text-align:center;padding:50px 0;">' + (seen ? 'No movies watched yet.' : 'Nothing to watch yet. Tap + to add a movie.') + '</div>';
+    } else {
+      box.innerHTML = keys.map(k => `<div class="mv-group" id="mvg-${k === '#' ? 'num' : k}"><div class="mv-sec">${k}</div>` + groups[k].map(m => {
+        const sub = [m.category, m.director, fmtMovieDur(m.duration)].filter(Boolean).map(todoEsc).join(' · ');
+        return `<div class="mv-row" onclick="openMovieDetail('${m.id}')"><div><div class="mv-title">${todoEsc(m.title)}</div>${sub ? `<div class="mv-sub">${sub}</div>` : ''}</div>${seen && m.score != null ? `<div class="mv-score">${m.score}</div>` : ''}</div>`;
+      }).join('') + '</div>').join('');
+    }
+    // A-Z scrubber like Apple Contacts
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('');
+    const idx = document.getElementById('mvIndex');
+    idx.innerHTML = letters.map(l => `<div data-l="${l}">${l}</div>`).join('');
+    idx.style.display = list.length ? 'flex' : 'none';
+    const jump = clientY => {
+      const r = idx.getBoundingClientRect();
+      let i = Math.max(0, Math.min(letters.length - 1, Math.floor((clientY - r.top) / r.height * letters.length)));
+      for (let j = i; j < letters.length; j++) {
+        const g = document.getElementById('mvg-' + (letters[j] === '#' ? 'num' : letters[j]));
+        if (g) { box.scrollTop = g.offsetTop; return; }
+      }
+      box.scrollTop = box.scrollHeight;
+    };
+    idx.ontouchstart = idx.ontouchmove = e => { e.preventDefault(); jump(e.touches[0].clientY); };
+    idx.onclick = e => jump(e.clientY);
+  }
+  function openMovieAdd() {
+    ['mvName', 'mvCat', 'mvDir', 'mvDur'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('movieAddScreen').classList.add('open');
+    setTimeout(() => document.getElementById('mvName').focus(), 50);
+  }
+  function closeMovieAdd() { document.getElementById('movieAddScreen').classList.remove('open'); }
+  function saveMovie() {
+    const title = document.getElementById('mvName').value.trim();
+    if (!title) { document.getElementById('mvName').focus(); return; }
+    movieList().push({ id: uid(), title, category: document.getElementById('mvCat').value.trim(), director: document.getElementById('mvDir').value.trim(), duration: Number(document.getElementById('mvDur').value) || null, watched: false, score: null });
+    save(); closeMovieAdd(); renderMovies();
+  }
+  function openMovieDetail(id) {
+    const m = movieList().find(x => x.id === id);
+    if (!m) return;
+    movieOpenId = id;
+    document.getElementById('mvDetailTitle').textContent = m.title;
+    const meta = [['Category', m.category], ['Director', m.director], ['Duration', fmtMovieDur(m.duration)]].filter(r => r[1]).map(r => `<div style="font-size:13px;color:#ccc;line-height:1.8;"><span style="color:#888;">${r[0]}:</span> ${todoEsc(r[1])}</div>`).join('');
+    document.getElementById('mvDetailBody').innerHTML = meta + `
+      <div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">${m.watched ? 'Your score (1-100)' : 'Score it once you watch it (1-100)'}</div>
+      <input class="sheet-input" id="mvScore" type="number" inputmode="numeric" min="1" max="100" placeholder="1-100" value="${m.score != null ? m.score : ''}">
+      <div class="sheet-actions">
+        <button class="btn btn-secondary" onclick="deleteMovie()">delete</button>
+        <button class="btn btn-secondary" onclick="closeMovieDetail()">close</button>
+        <button class="btn btn-primary" onclick="saveMovieScore()">${m.watched ? 'save score' : 'watched'}</button>
+      </div>`;
+    document.getElementById('movieDetailBackdrop').classList.add('open');
+  }
+  function closeMovieDetail() { document.getElementById('movieDetailBackdrop').classList.remove('open'); }
+  function saveMovieScore() {
+    const m = movieList().find(x => x.id === movieOpenId);
+    const v = Math.round(Number(document.getElementById('mvScore').value));
+    if (!m) return;
+    if (!(v >= 1 && v <= 100)) { document.getElementById('mvScore').focus(); return; }
+    m.score = v; m.watched = true;
+    save(); closeMovieDetail(); renderMovies();
+  }
+  function deleteMovie() {
+    state.movies = movieList().filter(x => x.id !== movieOpenId);
+    save(); closeMovieDetail(); renderMovies();
   }
 
   function hourOptions(select) {
