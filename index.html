@@ -587,6 +587,14 @@
   </div>
 </div>
 
+<div class="sheet-backdrop" id="shiftBackdrop">
+  <div class="sheet">
+    <h3 id="shiftTitle"></h3>
+    <div id="shiftBody"></div>
+    <div class="sheet-actions" id="shiftActions"></div>
+  </div>
+</div>
+
 <div class="sheet-backdrop" id="bankBackdrop">
   <div class="sheet">
     <h3>Bank</h3>
@@ -975,10 +983,106 @@
     }
   }
 
+  // ---- Work shift screen: 1st tap = clock in, later taps = log sales + clock out ----
+  const COMM = { floor: { car: 160, maxcare: 100, maxcareplus: 25, gap: 50 }, remote: { car: 100, maxcare: 70, maxcareplus: 25, gap: 25 }, appraisal: 50 };
+  const SALE_ITEMS = [['car', 'Car'], ['maxcare', 'MaxCare'], ['maxcareplus', 'MaxCare+'], ['gap', 'GAP']];
+  let shTask = null, shMode = '', shSale = null, shTimer = null;
+  function nowHM() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function saleAmount(s) {
+    if (s.type === 'appraisal') return 50;
+    let a = 0;
+    SALE_ITEMS.forEach(([k]) => { if (s.items && s.items[k]) a += COMM[s.type][k]; });
+    return s.split ? a / 2 : a;
+  }
+  function openShiftSheet(real) {
+    shTask = real;
+    shMode = real.clockIn ? 'sales' : 'in';
+    renderShiftSheet();
+    document.getElementById('shiftBackdrop').classList.add('open');
+    clearInterval(shTimer);
+    shTimer = setInterval(() => { const el = document.getElementById('shiftNow'); if (el) el.textContent = fmtTime(nowHM()); }, 15000);
+  }
+  function closeShiftSheet() {
+    document.getElementById('shiftBackdrop').classList.remove('open');
+    clearInterval(shTimer);
+    shTask = null; shSale = null;
+  }
+  function shiftClockIn() {
+    shTask.clockIn = nowHM();
+    save(); closeShiftSheet(); renderTasks(); renderCalendar();
+  }
+  function shiftClockOut() {
+    const real = shTask;
+    closeShiftSheet();
+    clockTask = real; clockStep = 2;
+    clockInVal = real.clockIn; clockOutVal = nowHM();
+    clockRating = null; clockLunch = 60;
+    renderClockStep();
+    document.getElementById('clockBackdrop').classList.add('open');
+  }
+  function shiftStartSale() { shSale = { type: '', stock: '', split: false, items: {} }; shMode = 's-type'; renderShiftSheet(); }
+  function shiftPickType(type) {
+    if (type === 'appraisal') { shSale = { type, items: {} }; shiftSaveSale(); return; }
+    shSale.type = type; shMode = 's-stock'; renderShiftSheet();
+  }
+  function shiftStockNext() { shSale.stock = (document.getElementById('shiftStock').value || '').trim(); shMode = 's-split'; renderShiftSheet(); }
+  function shiftPickSplit(v) { shSale.split = v; shMode = 's-items'; renderShiftSheet(); }
+  function shiftToggleItem(k) { shSale.items[k] = !shSale.items[k]; renderShiftSheet(); }
+  function shiftSaveSale() {
+    shSale.id = uid(); shSale.amount = saleAmount(shSale); shSale.ts = nowHM();
+    shTask.sales = (shTask.sales || []).concat([shSale]);
+    save(); shSale = null; shMode = 'sales'; renderShiftSheet();
+  }
+  function shiftDelSale(id) { shTask.sales = (shTask.sales || []).filter(s => s.id !== id); save(); renderShiftSheet(); }
+  function shiftBack() {
+    if (shMode === 's-type') { shSale = null; shMode = 'sales'; }
+    else if (shMode === 's-stock') shMode = 's-type';
+    else if (shMode === 's-split') shMode = 's-stock';
+    else if (shMode === 's-items') shMode = 's-split';
+    renderShiftSheet();
+  }
+  function renderShiftSheet() {
+    const t = document.getElementById('shiftTitle'), b = document.getElementById('shiftBody'), a = document.getElementById('shiftActions');
+    const big = 'border:1.5px solid #fff;border-radius:12px;padding:14px;text-align:center;font-weight:700;font-size:16px;margin:8px 0;cursor:pointer;';
+    const btn = (cls, label, fn) => `<button class="btn ${cls}" onclick="${fn}">${label}</button>`;
+    const now = `<div id="shiftNow" style="text-align:center;font-size:34px;font-weight:800;margin:6px 0 14px;">${fmtTime(nowHM())}</div>`;
+    if (shMode === 'in') {
+      t.textContent = 'Clock in — ' + shTask.job;
+      b.innerHTML = now + `<div style="${big}background:#fff;color:#111;" onclick="shiftClockIn()">Clock in</div>`;
+      a.innerHTML = btn('btn-secondary', 'cancel', 'closeShiftSheet()');
+    } else if (shMode === 'sales') {
+      t.textContent = shTask.job + ' — on the clock';
+      const sales = shTask.sales || [];
+      const tot = sales.reduce((n, s) => n + (Number(s.amount) || 0), 0);
+      const nm = { floor: 'Floor', remote: 'Remote', appraisal: 'Appraisal' };
+      b.innerHTML = now + `<div style="text-align:center;font-size:12px;opacity:.7;margin:-8px 0 12px;">clocked in ${fmtTime(shTask.clockIn)}</div>` +
+        (sales.length ? sales.map(s => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid #333;font-size:14px;"><span>${nm[s.type]}${s.stock ? ' #' + s.stock : ''}${s.split ? ' (split)' : ''}</span><span>$${Number(s.amount).toFixed(2)} <span style="opacity:.6;padding-left:8px;cursor:pointer;" onclick="shiftDelSale('${s.id}')">✕</span></span></div>`).join('') +
+          `<div style="text-align:right;font-weight:800;padding:8px 2px;">Total $${tot.toFixed(2)}</div>` : `<div style="text-align:center;opacity:.6;font-size:13px;">No sales yet</div>`);
+      a.innerHTML = btn('btn-secondary', 'close', 'closeShiftSheet()') + btn('btn-primary', 'log sale', 'shiftStartSale()') + btn('btn-secondary', 'clock out', 'shiftClockOut()');
+    } else if (shMode === 's-type') {
+      t.textContent = 'Sale type';
+      b.innerHTML = ['floor', 'remote', 'appraisal'].map(k => `<div style="${big}" onclick="shiftPickType('${k}')">${k[0].toUpperCase() + k.slice(1)}${k === 'appraisal' ? ' (+$50)' : ''}</div>`).join('');
+      a.innerHTML = btn('btn-secondary', 'back', 'shiftBack()');
+    } else if (shMode === 's-stock') {
+      t.textContent = 'Stock #';
+      b.innerHTML = `<input class="sheet-input" id="shiftStock" type="text" placeholder="stock #" value="${shSale.stock || ''}">`;
+      a.innerHTML = btn('btn-secondary', 'back', 'shiftBack()') + btn('btn-primary', 'next', 'shiftStockNext()');
+    } else if (shMode === 's-split') {
+      t.textContent = 'Split?';
+      b.innerHTML = `<div style="${big}" onclick="shiftPickSplit(true)">Yes</div><div style="${big}" onclick="shiftPickSplit(false)">No</div>`;
+      a.innerHTML = btn('btn-secondary', 'back', 'shiftBack()');
+    } else if (shMode === 's-items') {
+      t.textContent = 'What sold?';
+      b.innerHTML = SALE_ITEMS.map(([k, label]) => { const on = !!shSale.items[k]; return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid #333;font-size:16px;"><span>${label}</span><span style="min-width:64px;text-align:center;padding:8px 0;border-radius:10px;font-weight:800;cursor:pointer;border:1.5px solid ${on ? '#1a9e5c' : '#fff'};background:${on ? '#1a9e5c' : 'transparent'};color:#fff;" onclick="shiftToggleItem('${k}')">${on ? 'Yes' : 'No'}</span></div>`; }).join('');
+      a.innerHTML = btn('btn-secondary', 'back', 'shiftBack()') + btn('btn-primary', 'save sale', 'shiftSaveSale()');
+    }
+  }
+
   function openClockFlow(t) {
     const dateKey = t._dateKey || selectedDate;
     const real = (state.tasks[dateKey] || []).find(x => x.id === t.id);
     if (!real) return;
+    if (!real.clockedOut) { openShiftSheet(real); return; }
     clockTask = real;
     clockStep = 1;
     clockInVal = real.clockIn || real.time;
@@ -1073,7 +1177,7 @@
       if (dur <= 0) dur += 24 * 60; // overnight actual shift too
       dur = Math.max(0, dur - clockLunch); // unpaid lunch comes off paid time
       clockTask.lunch = clockLunch;
-      const rate = clockTask.rate || JOB_RATES[clockTask.job] || 0;
+      const rate = JOB_RATES[clockTask.job] || clockTask.rate || 0;
       const pay = Math.round(rate * dur / 60 * 100) / 100;
       clockTask.clockIn = clockInVal;
       clockTask.clockOut = clockOutVal;
