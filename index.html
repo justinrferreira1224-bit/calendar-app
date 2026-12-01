@@ -890,7 +890,11 @@
   // Monthly Routines (Mon/Wed boxes): pick one of the monthly objectives, then a date, then start/end time.
   // Each monthly objective can be scheduled only once per calendar month.
   function monthlyObjScheduled(name, ym) {
-    return Object.keys(state.tasks).some(d => d.startsWith(ym + '-') && (state.tasks[d] || []).some(t => t.monthlyObj && t.title === name));
+    // an objective that appears N times (Meal prep x2) counts as scheduled once N are on the calendar this month
+    let n = 0;
+    Object.keys(state.tasks).forEach(d => { if (d.startsWith(ym + '-')) n += (state.tasks[d] || []).filter(t => t.monthlyObj && t.title === name).length; });
+    const need = Math.max(1, (state.monthlyObjs || []).filter(o => o.name === name).length);
+    return n >= need;
   }
   function startMonthlyScheduling() {
     pendingRange = false;
@@ -898,7 +902,7 @@
     const row = document.getElementById('jobChipRow');
     row.innerHTML = '';
     const ymPick = viewDate.getFullYear() + '-' + String(viewDate.getMonth() + 1).padStart(2, '0');
-    const left = (state.monthlyObjs || []).filter(o => !monthlyObjScheduled(o.name, ymPick));
+    const left = (state.monthlyObjs || []).filter(o => !monthlyObjScheduled(o.name, ymPick)).filter((o, i, arr) => arr.findIndex(z => z.name === o.name) === i);
     if (!left.length) {
       const done = document.createElement('div');
       done.style.cssText = 'width:100%;text-align:center;opacity:.7;padding:10px 0;';
@@ -2786,9 +2790,9 @@
     state.monthlyObjs = ['Grocery shop', 'Shop for Chapo', 'Household shopping', 'Chapo bath', 'Clean house'].map(n => ({ id: uid(), name: n }));
     try { save(); } catch (e) {}
   }
-  ['Car wash', 'Meal prep'].forEach(n => {
-    if (state.monthlyObjs.length < 8 && !state.monthlyObjs.some(o => o.name.toLowerCase() === n.toLowerCase())) state.monthlyObjs.push({ id: uid(), name: n });
-  });
+  state.monthlyObjs = state.monthlyObjs.filter(o => o.name.toLowerCase() !== 'household shopping');
+  if (!state.monthlyObjs.some(o => o.name.toLowerCase() === 'car wash')) state.monthlyObjs.push({ id: uid(), name: 'Car wash' });
+  while (state.monthlyObjs.filter(o => o.name.toLowerCase() === 'meal prep').length < 2 && state.monthlyObjs.length < 8) state.monthlyObjs.push({ id: uid(), name: 'Meal prep' });
   try { save(); } catch (e) {}
   state.monthlyDone = state.monthlyDone || {};
   let objEditId = null;
