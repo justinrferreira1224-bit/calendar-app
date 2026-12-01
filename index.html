@@ -1090,24 +1090,77 @@
     }
   }
 
+  // Pace: what's earned so far, what's expected at the current average per shift, and the potential at the best-shift pace.
+  function projectedPace(ap) {
+    const today = fmtDate(new Date());
+    const days = [];
+    for (let d = ap.start; d <= ap.end; d = addDays(d, 1)) days.push(d);
+    let worked = 0, remaining = 0, best = 0, cum = 0;
+    const perDay = days.map(d => {
+      let day = 0;
+      (state.tasks[d] || []).forEach(t => {
+        if (t.title !== 'Work' || !t.job || !JOB_RATES[t.job]) return;
+        const sc = (t.sales || []).reduce((n, x) => n + (Number(x.amount) || 0), 0);
+        if (t.clockIn || t.clockedOut || sc > 0) { worked++; best = Math.max(best, sc); day += sc; }
+        else if (d >= today) remaining++;
+      });
+      return day;
+    });
+    const total = perDay.reduce((a, b) => a + b, 0);
+    const avg = worked ? total / worked : 0;
+    return { days, perDay, today, worked, remaining, best, total, avg, expected: total + avg * remaining, potential: total + best * remaining };
+  }
+  function paceChart(ap, pc) {
+    const W = 340, H = 150, L = 34, R = 8, T = 10, B = 22, n = pc.days.length;
+    const hourly = ap.parts.hourly;
+    const ymax = Math.max(100, pc.potential, pc.expected, hourly) * 1.1;
+    const X = i => L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (1 - v / ymax);
+    let lastIdx = -1; pc.days.forEach((d, i) => { if (d <= pc.today) lastIdx = i; });
+    if (lastIdx < 0) lastIdx = 0;
+    let c = 0; const pts = pc.perDay.slice(0, lastIdx + 1).map((v, i) => { c += v; return [X(i), Y(c), c]; });
+    const cumNow = pts.length ? pts[pts.length - 1][2] : 0;
+    const line = (a, b, col, dash) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${col}" stroke-width="2" ${dash ? 'stroke-dasharray="5 4"' : ''}/>`;
+    const start = [X(lastIdx), Y(cumNow)];
+    let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+    [0, .5, 1].forEach(f => { const v = ymax / 1.1 * f; svg += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#333"/><text x="${L - 4}" y="${Y(v) + 3}" fill="#999" font-size="9" text-anchor="end">$${Math.round(v)}</text>`; });
+    svg += `<line x1="${L}" x2="${W - R}" y1="${Y(hourly)}" y2="${Y(hourly)}" stroke="#888" stroke-width="1.5" stroke-dasharray="2 3"/>`;
+    svg += line(start, [X(n - 1), Y(pc.potential)], '#f5c518', true) + line(start, [X(n - 1), Y(pc.expected)], '#fff', true);
+    if (pts.length) svg += `<polyline fill="none" stroke="#4caf50" stroke-width="3" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>`;
+    svg += `<text x="${L}" y="${H - 6}" fill="#999" font-size="9">${pc.days[0].slice(5)}</text><text x="${W - R}" y="${H - 6}" fill="#999" font-size="9" text-anchor="end">${pc.days[n - 1].slice(5)}</text></svg>`;
+    return svg;
+  }
   function openProjected() {
     const ap = activePaycheck();
     if (!ap) return;
     const P = ap.parts, C = P.counts;
+    const pc = projectedPace(ap);
+    const net = g => Math.round(Math.max(g, P.hourly) * (1 - TAX_RATE_PP)).toLocaleString();
+    const mm = n => '$' + Math.round(n).toLocaleString();
+    const paceHtml = `<div style="border:1.5px solid #fff;border-radius:12px;padding:10px;background:#000;margin-bottom:12px;">
+        ${paceChart(ap, pc)}
+        <div style="display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:10px;margin-top:4px;opacity:.85;">
+          <span style="color:#4caf50;">━ earned</span><span>╌ expected</span><span style="color:#f5c518;">╌ potential</span><span style="color:#888;">··· hourly</span></div>
+        ${pc.worked ? `<div style="display:flex;justify-content:space-around;text-align:center;margin-top:8px;">
+          <div><div style="font-size:10px;opacity:.7;">Expected</div><div style="font-size:18px;font-weight:800;color:#4caf50;">$${net(pc.expected)}</div><div style="font-size:9px;opacity:.6;">${mm(pc.avg)}/shift pace</div></div>
+          <div><div style="font-size:10px;opacity:.7;">Potential</div><div style="font-size:18px;font-weight:800;color:#f5c518;">$${net(pc.potential)}</div><div style="font-size:9px;opacity:.6;">best shift ${mm(pc.best)}</div></div></div>
+          <div style="text-align:center;font-size:9px;opacity:.55;margin-top:6px;">${pc.worked} worked, ${pc.remaining} left · take-home after tax</div>`
+        : `<div style="text-align:center;font-size:12px;opacity:.7;margin-top:8px;">Log some sales and your pace shows up here.</div>`}
+      </div>`;
     const fd = ds => new Date(ds + 'T00:00').toLocaleString('default', { month: 'short', day: 'numeric' });
     const tile = (label, val, sub, hi) => `<div style="border:1.5px solid ${hi ? '#1a9e5c' : '#fff'};border-radius:12px;padding:10px 4px;text-align:center;background:#000;"><div style="font-size:11px;font-weight:700;opacity:.8;">${label}</div><div style="font-size:20px;font-weight:800;${val[0] === '$' ? 'color:#4caf50;' : ''}">${val}</div>${sub ? `<div style="font-size:9px;opacity:.6;">${sub}</div>` : ''}</div>`;
     const m = n => '$' + Math.round(n).toLocaleString();
     document.getElementById('projBody').innerHTML =
       `<div style="text-align:center;font-size:12px;opacity:.7;margin-bottom:10px;">${fd(ap.start)} – ${fd(ap.end)} · paid ${fd(ap.payday)}</div>
+       ${paceHtml}
        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
          ${tile('Floor', String(C.floor), 'deals')}${tile('Remote', String(C.remote), 'deals')}${tile('Appraisals', String(C.appraisal), '')}
          ${tile('Cars', String(C.car), '')}${tile('MaxCare', String(C.maxcare), '')}${tile('MaxCare+', String(C.maxcareplus), '')}
          ${tile('GAP', String(C.gap), '')}${tile('Commission', m(P.comm), '', P.usingComm)}${tile('Hourly', m(P.hourly), '', !P.usingComm)}
        </div>
        <div style="margin-top:12px;border:1.5px solid #fff;border-radius:12px;padding:12px;text-align:center;background:#000;">
-         <div style="font-size:12px;font-weight:700;opacity:.8;">Projected paycheck (after ${Math.round(TAX_RATE_PP * 100)}% tax)</div>
+         <div style="font-size:12px;font-weight:700;opacity:.8;">Expected paycheck (after ${Math.round(TAX_RATE_PP * 100)}% tax)</div>
          <div style="font-size:28px;font-weight:800;color:#4caf50;">${m(ap.net)}</div>
-         <div style="font-size:10px;opacity:.6;">using ${P.usingComm ? 'commission' : 'hourly'} (the higher one)</div>
+         <div style="font-size:10px;opacity:.6;">using ${P.usingComm ? 'your sales pace' : 'hourly'} (the higher one)</div>
        </div>`;
     document.getElementById('projBackdrop').classList.add('open');
   }
@@ -1274,8 +1327,13 @@
     for (let k = -3; k <= 40; k++) {
       const end = addDays(PAY_ANCHOR_END, k * 14), payday = addDays(end, 7);
       if (addDays(payday, 3) >= today) {
-        const start = addDays(end, -13), parts = periodParts(start, end), gross = parts.gross;
-        return { start, end, payday, gross, net: gross * (1 - TAX_RATE_PP), parts };
+        const start = addDays(end, -13), parts = periodParts(start, end);
+        const ap = { start, end, payday, parts };
+        // the paycheck we show = what's expected at your current sales pace (never below hourly)
+        const exp = projectedPace(ap).expected;
+        parts.expectedComm = exp; parts.usingComm = exp > parts.hourly;
+        ap.gross = Math.max(parts.hourly, exp); ap.net = ap.gross * (1 - TAX_RATE_PP);
+        return ap;
       }
     }
     return null;
