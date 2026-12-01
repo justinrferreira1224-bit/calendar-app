@@ -587,6 +587,14 @@
   </div>
 </div>
 
+<div class="sheet-backdrop" id="projBackdrop">
+  <div class="sheet">
+    <h3>Projected Paycheck</h3>
+    <div id="projBody"></div>
+    <div class="sheet-actions"><button class="btn btn-secondary" onclick="document.getElementById('projBackdrop').classList.remove('open')">close</button></div>
+  </div>
+</div>
+
 <div class="sheet-backdrop" id="shiftBackdrop">
   <div class="sheet">
     <h3 id="shiftTitle"></h3>
@@ -1082,6 +1090,27 @@
     }
   }
 
+  function openProjected() {
+    const ap = activePaycheck();
+    if (!ap) return;
+    const P = ap.parts, C = P.counts;
+    const fd = ds => new Date(ds + 'T00:00').toLocaleString('default', { month: 'short', day: 'numeric' });
+    const tile = (label, val, sub, hi) => `<div style="border:1.5px solid ${hi ? '#1a9e5c' : '#fff'};border-radius:12px;padding:10px 4px;text-align:center;background:#000;"><div style="font-size:11px;font-weight:700;opacity:.8;">${label}</div><div style="font-size:20px;font-weight:800;${val[0] === '$' ? 'color:#4caf50;' : ''}">${val}</div>${sub ? `<div style="font-size:9px;opacity:.6;">${sub}</div>` : ''}</div>`;
+    const m = n => '$' + Math.round(n).toLocaleString();
+    document.getElementById('projBody').innerHTML =
+      `<div style="text-align:center;font-size:12px;opacity:.7;margin-bottom:10px;">${fd(ap.start)} – ${fd(ap.end)} · paid ${fd(ap.payday)}</div>
+       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+         ${tile('Floor', String(C.floor), 'deals')}${tile('Remote', String(C.remote), 'deals')}${tile('Appraisals', String(C.appraisal), '')}
+         ${tile('Cars', String(C.car), '')}${tile('MaxCare', String(C.maxcare), '')}${tile('MaxCare+', String(C.maxcareplus), '')}
+         ${tile('GAP', String(C.gap), '')}${tile('Commission', m(P.comm), '', P.usingComm)}${tile('Hourly', m(P.hourly), '', !P.usingComm)}
+       </div>
+       <div style="margin-top:12px;border:1.5px solid #fff;border-radius:12px;padding:12px;text-align:center;background:#000;">
+         <div style="font-size:12px;font-weight:700;opacity:.8;">Projected paycheck (after ${Math.round(TAX_RATE_PP * 100)}% tax)</div>
+         <div style="font-size:28px;font-weight:800;color:#4caf50;">${m(ap.net)}</div>
+         <div style="font-size:10px;opacity:.6;">using ${P.usingComm ? 'commission' : 'hourly'} (the higher one)</div>
+       </div>`;
+    document.getElementById('projBackdrop').classList.add('open');
+  }
   function openClockFlow(t) {
     const dateKey = t._dateKey || selectedDate;
     const real = (state.tasks[dateKey] || []).find(x => x.id === t.id);
@@ -1199,16 +1228,23 @@
 
   // ---- CarMax pay periods: 2 weeks ending every other Friday (anchor Oct 23, 2026), paid the Friday a week later.
   const PAY_ANCHOR_END = '2026-10-23', TAX_RATE_PP = 0.20;
-  function periodGross(start, end) {
-    let g = 0;
+  function periodParts(start, end) {
+    let hourly = 0, comm = 0;
+    const c = { floor: 0, remote: 0, appraisal: 0, car: 0, maxcare: 0, maxcareplus: 0, gap: 0 };
     for (let d = start; d <= end; d = addDays(d, 1)) {
       (state.tasks[d] || []).forEach(t => {
         if (t.title !== 'Work' || !t.job || !JOB_RATES[t.job]) return;
-        g += t.clockedOut ? (Number(t.actualPay) || 0) : estPay(t);
+        hourly += t.clockedOut ? (Number(t.actualPay) || 0) : estPay(t);
+        (t.sales || []).forEach(x => {
+          comm += Number(x.amount) || 0;
+          c[x.type] = (c[x.type] || 0) + 1;
+          if (x.type !== 'appraisal') SALE_ITEMS.forEach(([k]) => { if (x.items && x.items[k]) c[k]++; });
+        });
       });
     }
-    return g;
+    return { hourly, comm, counts: c, gross: Math.max(hourly, comm), usingComm: comm > hourly };
   }
+  function periodGross(start, end) { return periodParts(start, end).gross; }
   function paychecksForMonth(ym) {
     const out = [];
     const base = new Date(PAY_ANCHOR_END + 'T00:00');
@@ -1238,8 +1274,8 @@
     for (let k = -3; k <= 40; k++) {
       const end = addDays(PAY_ANCHOR_END, k * 14), payday = addDays(end, 7);
       if (addDays(payday, 3) >= today) {
-        const start = addDays(end, -13), gross = periodGross(start, end);
-        return { start, end, payday, gross, net: gross * (1 - TAX_RATE_PP) };
+        const start = addDays(end, -13), parts = periodParts(start, end), gross = parts.gross;
+        return { start, end, payday, gross, net: gross * (1 - TAX_RATE_PP), parts };
       }
     }
     return null;
@@ -1370,7 +1406,7 @@
           <div style="font-size:12px;font-weight:700;color:#fff;opacity:.8;text-align:center;">Made this month</div>
           ${bankIncomeFor(ymKey) !== null ? `<div style="color:#4caf50;font-size:20px;font-weight:800;">$${Math.round(bankIncomeFor(ymKey)).toLocaleString()}</div><div style="font-size:9px;color:#fff;opacity:.55;">from bank</div>` : `<div style="color:#fff;opacity:.6;font-size:14px;font-weight:700;">${bankPass() ? 'loading…' : 'Connect bank'}</div>`}
         </div>
-        <div style="${boxS}">
+        <div style="${boxS}cursor:pointer;" onclick="openProjected()">
           <div style="font-size:12px;font-weight:700;color:#fff;opacity:.8;text-align:center;">Projected Paycheck</div>
           <div style="color:#4caf50;font-size:20px;font-weight:800;">$${Math.round(projNet).toLocaleString()}</div>
           
