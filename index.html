@@ -1006,9 +1006,10 @@
     SALE_ITEMS.forEach(([k]) => { if (s.items && s.items[k]) a += COMM[s.type][k]; });
     return s.split ? a / 2 : a;
   }
-  function openShiftSheet(real) {
+  function openShiftSheet(real, dateKey) {
     shTask = real;
-    shMode = real.clockIn ? 'sales' : 'in';
+    // a shift from a past day skips clock-in so old sales can be added
+    shMode = (real.clockIn || (dateKey && dateKey < fmtDate(new Date()))) ? 'sales' : 'in';
     renderShiftSheet();
     document.getElementById('shiftBackdrop').classList.add('open');
     clearInterval(shTimer);
@@ -1027,7 +1028,7 @@
     const real = shTask;
     closeShiftSheet();
     clockTask = real; clockStep = 2;
-    clockInVal = real.clockIn; clockOutVal = nowHM();
+    clockInVal = real.clockIn || real.time; clockOutVal = real.clockIn ? nowHM() : minutesToTime(timeToMinutes(real.time) + (Number(real.dur) || 0)) ;
     clockRating = null; clockLunch = 60;
     renderClockStep();
     document.getElementById('clockBackdrop').classList.add('open');
@@ -1067,7 +1068,7 @@
       const sales = shTask.sales || [];
       const tot = sales.reduce((n, s) => n + (Number(s.amount) || 0), 0);
       const nm = { floor: 'Floor', remote: 'Remote', appraisal: 'Appraisal' };
-      b.innerHTML = now + `<div style="text-align:center;font-size:12px;opacity:.7;margin:-8px 0 12px;">clocked in ${fmtTime(shTask.clockIn)}</div>` +
+      b.innerHTML = now + `<div style="text-align:center;font-size:12px;opacity:.7;margin:-8px 0 12px;">${shTask.clockIn ? 'clocked in ' + fmtTime(shTask.clockIn) : 'shift ' + fmtTime(shTask.time)}</div>` +
         (sales.length ? sales.map(s => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid #333;font-size:14px;"><span>${nm[s.type]}${s.stock ? ' #' + s.stock : ''}${s.split ? ' (split)' : ''}</span><span>$${Number(s.amount).toFixed(2)} <span style="opacity:.6;padding-left:8px;cursor:pointer;" onclick="shiftDelSale('${s.id}')">✕</span></span></div>`).join('') +
           `<div style="text-align:right;font-weight:800;padding:8px 2px;">Total $${tot.toFixed(2)}</div>` : `<div style="text-align:center;opacity:.6;font-size:13px;">No sales yet</div>`);
       a.innerHTML = btn('btn-secondary', 'close', 'closeShiftSheet()') + btn('btn-primary', 'log sale', 'shiftStartSale()') + btn('btn-secondary', 'clock out', 'shiftClockOut()');
@@ -1168,7 +1169,7 @@
     const dateKey = t._dateKey || selectedDate;
     const real = (state.tasks[dateKey] || []).find(x => x.id === t.id);
     if (!real) return;
-    if (!real.clockedOut) { openShiftSheet(real); return; }
+    if (!real.clockedOut) { openShiftSheet(real, dateKey); return; }
     clockTask = real;
     clockStep = 1;
     clockInVal = real.clockIn || real.time;
