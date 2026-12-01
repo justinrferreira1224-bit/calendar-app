@@ -2790,7 +2790,7 @@
     state.monthlyObjs = ['Grocery shop', 'Shop for Chapo', 'Household shopping', 'Chapo bath', 'Clean house'].map(n => ({ id: uid(), name: n }));
     try { save(); } catch (e) {}
   }
-  state.monthlyObjs = state.monthlyObjs.filter(o => o.name.toLowerCase() !== 'household shopping');
+  state.monthlyObjs = state.monthlyObjs.filter(o => !/house\s*hold/i.test(o.name || ''));
   if (!state.monthlyObjs.some(o => o.name.toLowerCase() === 'car wash')) state.monthlyObjs.push({ id: uid(), name: 'Car wash' });
   while (state.monthlyObjs.filter(o => o.name.toLowerCase() === 'meal prep').length < 2 && state.monthlyObjs.length < 8) state.monthlyObjs.push({ id: uid(), name: 'Meal prep' });
   try { save(); } catch (e) {}
