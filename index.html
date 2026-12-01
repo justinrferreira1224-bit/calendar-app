@@ -2376,12 +2376,14 @@
     { day: 1, name: 'Rent', amt: 2000 }, { day: 1, name: 'Utilities', amt: 250 },
     { day: 1, name: 'Claude', amt: 20 }, { day: 1, name: 'Internet', amt: 60 },
     { day: 1, name: 'Spotify', amt: 13 },
-    { day: 10, name: 'Vegas Beta', amt: 100 }, { day: 10, name: 'Render', amt: 8 },
+    { weekday: 5, name: 'Vegas Beta', amt: 20 }, { day: 10, name: 'Render', amt: 8 },
     { day: 15, name: 'Credit Cards', amt: 100 }, { day: 15, name: 'Savings', amt: 150 },
     { day: 20, name: 'Car Pay', amt: 420 }, { day: 20, name: 'Car Insurance', amt: 200 }
   ];
   if (!Array.isArray(state.bills)) { state.bills = DEFAULT_BILLS.map(b => ({ ...b })); try { save(); } catch (e) {} }
   if (!state.bills.some(b => b.weekday === 3 && b.name === 'Gas')) { state.bills.push({ weekday: 3, name: 'Gas', amt: 100 }); try { save(); } catch (e) {} }
+  // Vegas Beta: $20 every Friday (was $100 on the 10th)
+  state.bills.forEach(x => { if (x.name === 'Vegas Beta' && x.weekday === undefined) { delete x.day; x.weekday = 5; x.amt = 20; try { save(); } catch (e) {} } });
   // cleanup of the earlier auto-assign experiment
   Object.keys(state.tasks).forEach(d => { if ((state.tasks[d] || []).some(t => t.auto)) state.tasks[d] = state.tasks[d].filter(t => !t.auto); });
   delete state.autoMonthlyDone;
