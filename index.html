@@ -2486,6 +2486,22 @@
   // cleanup of the earlier auto-assign experiment
   Object.keys(state.tasks).forEach(d => { if ((state.tasks[d] || []).some(t => t.auto)) state.tasks[d] = state.tasks[d].filter(t => !t.auto); });
   delete state.autoMonthlyDone;
+  // One-time import: CarMax shifts Justin worked Nov 24 - Dec 11 2026 (past days can't be scheduled in the app).
+  if (!state.shiftImportDec26) {
+    [['2026-11-24', '12:00', '21:00'], ['2026-11-25', '10:00', '19:00'], ['2026-11-27', '08:00', '17:00'], ['2026-11-28', '09:00', '18:00'],
+     ['2026-11-30', '09:00', '18:00'], ['2026-12-02', '10:00', '20:00'], ['2026-12-03', '10:00', '19:00'], ['2026-12-04', '09:00', '18:00'],
+     ['2026-12-05', '10:00', '19:00'], ['2026-12-08', '09:00', '18:00'], ['2026-12-09', '10:00', '19:00'], ['2026-12-10', '12:00', '21:00'],
+     ['2026-12-11', '12:00', '21:00']].forEach(([d, st, en]) => {
+      const id = 'imp-' + d;
+      if ((state.tasks[d] || []).some(t => t.id === id || (t.title === 'Work' && t.job === 'CarMax'))) return;
+      const dur = (timeToMinutes(en) - timeToMinutes(st)), pay = Math.round(JOB_RATES['CarMax'] * (dur - 60) / 60 * 100) / 100;
+      const t = { id, title: 'Work', time: st, dur, done: false, job: 'CarMax', rate: JOB_RATES['CarMax'], pay };
+      if (d <= '2026-12-10') Object.assign(t, { clockIn: st, clockOut: en, lunch: 60, actualDur: dur - 60, actualPay: pay, clockedOut: true });
+      (state.tasks[d] = state.tasks[d] || []).push(t);
+    });
+    state.shiftImportDec26 = true;
+    try { save(); } catch (e) {}
+  }
   const MONTHLY_COST = {};
   [{ name: 'Grocery shop', weekday: 1 }, { name: 'Shop for Chapo', weekday: 3 }].forEach(a => { if (!state.bills.some(b => b.nth && b.name === a.name)) state.bills.push({ weekday: a.weekday, nth: 1, name: a.name, amt: 150 }); });
   
