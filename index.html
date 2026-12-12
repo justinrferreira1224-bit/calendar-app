@@ -3204,7 +3204,7 @@
       <div class="task-check ${t.done ? 'done' : ''}"></div>
       <div class="task-body">
         <div class="task-title ${t.done || t.clockedOut ? 'done' : ''}">Work @ ${t.job}${t._continuation ? ' (in progress)' : ''}</div>
-        <div class="task-meta">${t.clockedOut ? `$${t.actualPay.toFixed(2)}` : `est. $${estPay(t).toFixed(2)}`}</div>
+        <div class="task-meta">${(t.sales || []).length ? `$${t.sales.reduce((n, x) => n + (Number(x.amount) || 0), 0).toFixed(2)} commission` : t.clockedOut ? `$${t.actualPay.toFixed(2)}` : `est. $${estPay(t).toFixed(2)}`}</div>
       </div>
     ` : `
       <div class="task-check ${t.done ? 'done' : ''}${(isRoutine && options.routineTemplate) || passive ? ' hidden' : ''}"></div>
