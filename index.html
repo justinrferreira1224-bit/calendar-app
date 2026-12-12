@@ -1135,9 +1135,22 @@
     const start = [X(lastIdx), Y(cumNow)];
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
     [0, .5, 1].forEach(f => { const v = ymax / 1.1 * f; svg += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#333"/><text x="${L - 4}" y="${Y(v) + 3}" fill="#999" font-size="9" text-anchor="end">$${Math.round(v)}</text>`; });
+    pc.days.forEach((d, i) => { svg += `<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${H - B}" stroke="#222"/>`; });
     svg += `<line x1="${L}" x2="${W - R}" y1="${Y(hourly)}" y2="${Y(hourly)}" stroke="#888" stroke-width="1.5" stroke-dasharray="2 3"/>`;
     svg += line(start, [X(n - 1), Y(pc.potential)], '#f5c518', true) + line(start, [X(n - 1), Y(pc.expected)], '#fff', true);
     if (pts.length) svg += `<polyline fill="none" stroke="#4caf50" stroke-width="3" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>`;
+    // faint line for every day, and a grey dot after each shift (on the green line for worked shifts, on the dashed line for shifts still to come)
+    pc.days.forEach((d, i) => {
+      const shifts = (state.tasks[d] || []).filter(t => t.title === 'Work' && t.job && JOB_RATES[t.job]);
+      if (!shifts.length) return;
+      if (i <= lastIdx) {
+        const cy = pts[i] ? pts[i][1] : Y(0);
+        svg += `<circle cx="${X(i)}" cy="${cy}" r="4" fill="#bbb" stroke="#000" stroke-width="1"/>`;
+      } else {
+        const v = cumNow + (pc.expected - cumNow) * (i - lastIdx) / (n - 1 - lastIdx);
+        svg += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="#555" stroke="#000" stroke-width="1"/>`;
+      }
+    });
     svg += `<text x="${L}" y="${H - 6}" fill="#999" font-size="9">${pc.days[0].slice(5)}</text><text x="${W - R}" y="${H - 6}" fill="#999" font-size="9" text-anchor="end">${pc.days[n - 1].slice(5)}</text></svg>`;
     return svg;
   }
