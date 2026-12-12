@@ -1153,8 +1153,11 @@
     svg += `</svg>`;
     return svg;
   }
-  function openProjected() {
-    const ap = activePaycheck();
+  let projOff = 0;
+  function projShift(d) { projOff += d; openProjected(true); }
+  function openProjected(keep) {
+    if (!keep) projOff = 0;
+    const ap = activePaycheck(projOff);
     if (!ap) return;
     const P = ap.parts, C = P.counts;
     const pc = projectedPace(ap);
@@ -1174,7 +1177,10 @@
     const tile = (label, val, sub, hi) => `<div style="border:1.5px solid ${hi ? '#1a9e5c' : '#fff'};border-radius:12px;padding:10px 4px;text-align:center;background:#000;"><div style="font-size:11px;font-weight:700;opacity:.8;">${label}</div><div style="font-size:20px;font-weight:800;${val[0] === '$' ? 'color:#4caf50;' : ''}">${val}</div>${sub ? `<div style="font-size:9px;opacity:.6;">${sub}</div>` : ''}</div>`;
     const m = n => '$' + Math.round(n).toLocaleString();
     document.getElementById('projBody').innerHTML =
-      `<div style="text-align:center;font-size:12px;opacity:.7;margin-bottom:10px;">${fd(ap.start)} – ${fd(ap.end)} · paid ${fd(ap.payday)}</div>
+      `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+         <span style="font-size:22px;padding:0 12px;cursor:pointer;" onclick="projShift(-1)">&larr;</span>
+         <div style="text-align:center;font-size:12px;opacity:.8;"><div style="font-weight:700;font-size:13px;">${projOff === 0 ? 'This pay period' : projOff === -1 ? 'Last pay period' : projOff === 1 ? 'Next pay period' : ''}</div>${fd(ap.start)} – ${fd(ap.end)} · paid ${fd(ap.payday)}</div>
+         <span style="font-size:22px;padding:0 12px;cursor:pointer;" onclick="projShift(1)">&rarr;</span></div>
        ${paceHtml}
        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
          ${tile('Floor', String(C.floor), 'deals')}${tile('Remote', String(C.remote), 'deals')}${tile('Appraisals', String(C.appraisal), '')}
@@ -1346,11 +1352,13 @@
     return any ? total : null;
   }
   // The paycheck the Report tracks right now: the next payday (stays up 3 days after payday so the deposit can show).
-  function activePaycheck() {
+  // The pay period we're in right now (off = -1 is last period, +1 is next). No waiting on payday.
+  function activePaycheck(off) {
+    off = off || 0;
     const today = fmtDate(new Date());
-    for (let k = -3; k <= 40; k++) {
-      const end = addDays(PAY_ANCHOR_END, k * 14), payday = addDays(end, 7);
-      if (addDays(payday, 3) >= today) {
+    for (let k = -60; k <= 60; k++) {
+      if (addDays(PAY_ANCHOR_END, k * 14) >= today) {
+        const end = addDays(PAY_ANCHOR_END, (k + off) * 14), payday = addDays(end, 7);
         const start = addDays(end, -13), parts = periodParts(start, end);
         const ap = { start, end, payday, parts };
         // the paycheck we show = what's expected at your current sales pace (never below hourly)
