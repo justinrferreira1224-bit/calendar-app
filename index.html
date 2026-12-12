@@ -998,7 +998,7 @@
   // ---- Work shift screen: 1st tap = clock in, later taps = log sales + clock out ----
   const COMM = { floor: { car: 160, maxcare: 100, maxcareplus: 25, gap: 50 }, remote: { car: 100, maxcare: 70, maxcareplus: 25, gap: 25 }, appraisal: 50 };
   const SALE_ITEMS = [['car', 'Car'], ['maxcare', 'MaxCare'], ['maxcareplus', 'MaxCare+'], ['gap', 'GAP']];
-  let shTask = null, shMode = '', shSale = null, shTimer = null;
+  let shDate = '', shTask = null, shMode = '', shSale = null, shTimer = null;
   function nowHM() { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function saleAmount(s) {
     if (s.type === 'appraisal') return 50;
@@ -1007,7 +1007,7 @@
     return s.split ? a / 2 : a;
   }
   function openShiftSheet(real, dateKey) {
-    shTask = real;
+    shTask = real; shDate = dateKey || '';
     // a shift from a past day skips clock-in so old sales can be added
     shMode = (real.clockIn || real.clockedOut || (dateKey && dateKey < fmtDate(new Date()))) ? 'sales' : 'in';
     renderShiftSheet();
@@ -1064,7 +1064,12 @@
     const t = document.getElementById('shiftTitle'), b = document.getElementById('shiftBody'), a = document.getElementById('shiftActions');
     const big = 'border:1.5px solid #fff;border-radius:12px;padding:14px;text-align:center;font-weight:700;font-size:16px;margin:8px 0;cursor:pointer;';
     const btn = (cls, label, fn) => `<button class="btn ${cls}" onclick="${fn}">${label}</button>`;
-    const now = `<div id="shiftNow" style="text-align:center;font-size:34px;font-weight:800;margin:6px 0 14px;">${fmtTime(nowHM())}</div>`;
+    const pastShift = shTask && (shTask.clockedOut || (shDate && shDate < fmtDate(new Date())));
+    const nice = d => new Date(d + 'T00:00').toLocaleString('default', { weekday: 'short', month: 'short', day: 'numeric' });
+    const endT = shTask && shTask.time ? minutesToTime(timeToMinutes(shTask.time) + (Number(shTask.dur) || 0)) : '';
+    const now = pastShift
+      ? `<div style="text-align:center;font-size:20px;font-weight:800;margin:6px 0 14px;">${shDate ? nice(shDate) : 'Past shift'}<div style="font-size:13px;font-weight:600;opacity:.7;margin-top:4px;">${fmtTime(shTask.clockIn || shTask.time)} – ${fmtTime(shTask.clockOut || endT)}</div></div>`
+      : `<div id="shiftNow" style="text-align:center;font-size:34px;font-weight:800;margin:6px 0 14px;">${fmtTime(nowHM())}</div>`;
     if (shMode === 'in') {
       t.textContent = 'Clock in — ' + shTask.job;
       b.innerHTML = now + `<div style="${big}background:#fff;color:#111;" onclick="shiftClockIn()">Clock in</div>`;
@@ -1074,7 +1079,7 @@
       const sales = shTask.sales || [];
       const tot = sales.reduce((n, s) => n + (Number(s.amount) || 0), 0);
       const nm = { floor: 'Floor', remote: 'Remote', appraisal: 'Appraisal' };
-      b.innerHTML = now + `<div style="text-align:center;font-size:12px;opacity:.7;margin:-8px 0 12px;">${shTask.clockIn ? 'clocked in ' + fmtTime(shTask.clockIn) : 'shift ' + fmtTime(shTask.time)}</div>` +
+      b.innerHTML = now + `${pastShift ? '' : `<div style="text-align:center;font-size:12px;opacity:.7;margin:-8px 0 12px;">${shTask.clockIn ? 'clocked in ' + fmtTime(shTask.clockIn) : 'shift ' + fmtTime(shTask.time)}</div>`}` +
         (sales.length ? sales.map(s => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid #333;font-size:14px;"><span>${nm[s.type]}${s.stock ? ' #' + s.stock : ''}${s.split ? ' (split)' : ''}</span><span>$${Number(s.amount).toFixed(2)} <span style="opacity:.6;padding-left:8px;cursor:pointer;" onclick="shiftDelSale('${s.id}')">✕</span></span></div>`).join('') +
           `<div style="text-align:right;font-weight:800;padding:8px 2px;">Total $${tot.toFixed(2)}</div>` : `<div style="text-align:center;opacity:.6;font-size:13px;">No sales yet</div>`);
       a.innerHTML = btn('btn-secondary', 'close', 'closeShiftSheet()') + btn('btn-primary', 'log sale', 'shiftStartSale()') + btn('btn-secondary', shTask.clockedOut ? 'edit shift' : 'clock out', 'shiftClockOut()');
