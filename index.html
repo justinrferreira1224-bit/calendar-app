@@ -123,6 +123,11 @@
     border: 1.5px solid #fff;
     box-shadow: 0 4px 16px rgba(236,64,122,0.4);
   }
+  .swipe-content.task-item-charging {
+    background: #00838f;
+    border: 1.5px solid #fff;
+    box-shadow: 0 4px 16px rgba(0,131,143,0.4);
+  }
   .swipe-content.task-item-app {
     background: #c62828;
     border: 1.5px solid #fff;
@@ -777,7 +782,7 @@
   // One-off weekly routine boxes: each lives on a single weekday and gets a start/end time when tapped.
   const SIMPLE_ROUTINES = { 0: 'Church', 2: 'Check Emails', 4: 'Laundry', 5: 'Job Searching', 6: 'Book Next Week' };
   const DAILY_ROUTINES = ['Coding App Work']; // on every day, you pick start and end time
-  const DAY_ROUTINES = { 'Pickleball': [0, 6], 'Duolingo': [0, 3, 5, 6], 'Bible Study': [2, 3, 4], 'Buddy Read': [0, 1, 2, 3, 4, 5, 6] }; // boxes that live on specific weekdays (Sun=0)
+  const DAY_ROUTINES = { 'Pickleball': [0, 6], 'Duolingo': [0, 3, 5, 6], 'Bible Study': [2, 3, 4], 'Buddy Read': [0, 1, 2, 3, 4, 5, 6], 'Charging': [0, 1, 2, 3, 4, 5, 6] }; // boxes that live on specific weekdays (Sun=0)
   const SIMPLE_TITLES = Object.values(SIMPLE_ROUTINES).concat(DAILY_ROUTINES, Object.keys(DAY_ROUTINES));
   for (let day = 0; day < 7; day++) {
     state.routines[day] = state.routines[day].filter(t => !SIMPLE_TITLES.includes(t.title) || t.title === SIMPLE_ROUTINES[day] || DAILY_ROUTINES.includes(t.title) || (DAY_ROUTINES[t.title] && DAY_ROUTINES[t.title].includes(day)));
@@ -876,7 +881,7 @@
   let pendingMonthlyObj = null;
   // Fixed lengths (minutes) for the weekly/monthly routine boxes. Anything not listed asks for a start AND end time.
   const ROUTINE_DURS = { 'church': 120, 'check emails': 30, 'laundry': 150, 'job searching': 60, 'book next week': 60,
-    'grocery shop': 90, 'shop for chapo': 60, 'household shopping': 60, 'chapo bath': 60, 'car wash': 90, 'clean house': 90, 'meal prep': 150, 'pickleball': 120, 'duolingo': 30, 'bible study': 30, 'buddy read': 45 };
+    'grocery shop': 90, 'shop for chapo': 60, 'household shopping': 60, 'chapo bath': 60, 'car wash': 90, 'clean house': 90, 'meal prep': 150, 'pickleball': 120, 'duolingo': 30, 'bible study': 30, 'buddy read': 45, 'charging': 60 };
   const routineDur = name => ROUTINE_DURS[String(name || '').trim().toLowerCase()] || 0;
   let pendingRange = false; // simple weekly routine (Church, Laundry...) scheduled with a start/end time
   const CODING_APPS = ['Vegas Beta', 'Calendar App'];
@@ -3267,6 +3272,7 @@
     if (t.title === 'Duolingo' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-duo');
     if (t.title === 'Bible Study' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-bible');
     if (t.title === 'Buddy Read' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-buddy');
+    if (t.title === 'Charging' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-charging');
     if ((!isRoutine && !passive && t.title === 'Pickleball') || (isRoutine && options.routineTemplate && t.title === 'Pickleball' && (routineDay === 0 || routineDay === 6))) item.classList.add('task-item-pickle');
     if (isRoutine && options.routineTemplate && t.title === 'Workout') {
       item.style.cursor = 'pointer';
