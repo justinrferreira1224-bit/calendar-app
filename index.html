@@ -3820,7 +3820,8 @@
       if (clash) { alert('That overlaps something already scheduled that day.'); return; }
       (state.tasks[nsDate] = state.tasks[nsDate] || []).push({ id: uid(), title, time: nsTime, dur: nsDur, done: false });
     }
-    save(); closeNS(); renderCalendar();
+    state.notes = state.notes.filter(n => n.id !== nsNote.id); // once it's on the calendar it leaves the notes list
+    save(); closeNS(); renderCalendar(); renderNotes();
     if (document.getElementById('dayDetailSection').style.display === 'block') renderTasks();
   }
   function renderNS() {
