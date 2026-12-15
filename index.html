@@ -3171,7 +3171,7 @@
       const dur = ev.dur ? ev.dur >= 60 ? (Math.floor(ev.dur / 60) + 'h' + (ev.dur % 60 ? ' ' + (ev.dur % 60) + 'm' : '')) : ev.dur + 'm' : '';
       el.innerHTML = '<span class="ns-t"></span><span class="ns-m"></span><span class="ns-x">✕</span>';
       el.querySelector('.ns-t').textContent = ev.title;
-      el.querySelector('.ns-m').textContent = fmtTime(ev.time) + (dur ? ' · ' + dur : '');
+      el.querySelector('.ns-m').textContent = dur ? fmtTime(ev.time) + ' · ' + dur : '';
       el.querySelector('.ns-x').onclick = () => askConfirm('Remove this from the day?', () => { state.noteEvents[selectedDate] = state.noteEvents[selectedDate].filter(x => x.id !== ev.id); save(); renderTasks(); renderCalendar(); });
       list.appendChild(el);
     });
@@ -3808,8 +3808,18 @@
   function nsPickDur(v) { nsDur = v; renderNS(); }
   function nsSave() {
     if (nsDur === undefined) { alert('Pick a duration, or N/A.'); return; }
-    state.noteEvents = state.noteEvents || {};
-    (state.noteEvents[nsDate] = state.noteEvents[nsDate] || []).push({ id: uid(), title: nsNote.text.trim().split('\n')[0].slice(0, 120), time: nsTime, dur: nsDur });
+    const title = nsNote.text.trim().split('\n')[0].slice(0, 120);
+    if (nsDur === null) {
+      // no duration (a birthday, say): pinned as a thin strip at the top of the day
+      state.noteEvents = state.noteEvents || {};
+      (state.noteEvents[nsDate] = state.noteEvents[nsDate] || []).push({ id: uid(), title, time: nsTime, dur: null });
+    } else {
+      // has a start and a length: goes into the day's time blocks like any other task
+      const st = timeToMinutes(nsTime), en = st + nsDur;
+      const clash = (state.tasks[nsDate] || []).filter(t => t.time).some(t => { const bs = timeToMinutes(t.time), be = bs + (Number(t.dur) || 0); return st < be && en > bs; });
+      if (clash) { alert('That overlaps something already scheduled that day.'); return; }
+      (state.tasks[nsDate] = state.tasks[nsDate] || []).push({ id: uid(), title, time: nsTime, dur: nsDur, done: false });
+    }
     save(); closeNS(); renderCalendar();
     if (document.getElementById('dayDetailSection').style.display === 'block') renderTasks();
   }
