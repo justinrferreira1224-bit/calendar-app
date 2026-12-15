@@ -492,6 +492,16 @@
   .twheel .twcol div { height: 40px; line-height: 40px; scroll-snap-align: center; font-size: 22px; color: #8e8e93; cursor: pointer; }
   .twheel .twcol div.sel { color: #fff; font-weight: 600; }
   .twheel .twmsg { flex: 1; text-align: center; line-height: 176px; opacity: .7; }
+
+  /* ---- Notes: schedule arrow, and the thin note strip at the top of a day ---- */
+  .note-item { position: relative; padding-right: 56px; }
+  .note-go { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 32px; height: 26px; background: #fff; color: #111; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; cursor: pointer; z-index: 3; }
+  .note-strip { display: flex; align-items: center; gap: 8px; border: 1px solid rgba(255,255,255,0.75); border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; font-size: 13px; color: #f2f4f6; background: transparent; }
+  .note-strip .ns-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .note-strip .ns-m { font-size: 11px; opacity: .7; white-space: nowrap; }
+  .note-strip .ns-x { opacity: .55; cursor: pointer; padding: 0 2px; }
+  .ns-chip { display: inline-block; padding: 9px 14px; margin: 0 6px 8px 0; border: 1.5px solid #555; border-radius: 10px; font-weight: 700; cursor: pointer; }
+  .ns-chip.on { border-color: #fff; background: #262626; }
 </style>
 </head>
 <body>
@@ -591,6 +601,14 @@
       <button class="btn btn-secondary" onclick="closeSheet()">cancel</button>
       <button class="btn btn-primary" onclick="saveTask()">save</button>
     </div>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="noteSchedBackdrop">
+  <div class="sheet">
+    <h3 id="nsTitle"></h3>
+    <div id="nsBody"></div>
+    <div class="sheet-actions" id="nsActions"></div>
   </div>
 </div>
 
@@ -1680,7 +1698,7 @@
     const on = sel.dataset.show !== '0';
     box.style.display = on ? 'flex' : 'none';
     lab.style.display = on ? '' : 'none';
-    lab.textContent = sel.id === 'workoutEndTimeInput' ? 'End' : (document.getElementById('workoutEndTimeInput').dataset.show === '0' ? 'Start time' : 'Start');
+    lab.textContent = sel.dataset.label || (sel.id === 'workoutEndTimeInput' ? 'End' : (document.getElementById('workoutEndTimeInput').dataset.show === '0' ? 'Start time' : 'Start'));
     if (!on) return;
     const opts = Array.from(sel.options).filter(o => o.value).map(o => twParse(o.value));
     box.innerHTML = '';
@@ -1713,8 +1731,7 @@
           if (!want) return;
           sel.value = want.v;
           if (sel.onchange) sel.onchange();
-          twRender(document.getElementById('workoutTimeInput'));
-          twRender(document.getElementById('workoutEndTimeInput'));
+          (sel._twGroup || [document.getElementById('workoutTimeInput'), document.getElementById('workoutEndTimeInput')]).forEach(twRender);
         }, 90);
       });
     });
@@ -3149,6 +3166,15 @@
 
     const list = document.getElementById('taskList');
     list.innerHTML = '';
+    ((state.noteEvents || {})[selectedDate] || []).slice().sort((a, b) => (a.time || '').localeCompare(b.time || '')).forEach(ev => {
+      const el = document.createElement('div'); el.className = 'note-strip';
+      const dur = ev.dur ? ev.dur >= 60 ? (Math.floor(ev.dur / 60) + 'h' + (ev.dur % 60 ? ' ' + (ev.dur % 60) + 'm' : '')) : ev.dur + 'm' : '';
+      el.innerHTML = '<span class="ns-t"></span><span class="ns-m"></span><span class="ns-x">✕</span>';
+      el.querySelector('.ns-t').textContent = ev.title;
+      el.querySelector('.ns-m').textContent = fmtTime(ev.time) + (dur ? ' · ' + dur : '');
+      el.querySelector('.ns-x').onclick = () => askConfirm('Remove this from the day?', () => { state.noteEvents[selectedDate] = state.noteEvents[selectedDate].filter(x => x.id !== ev.id); save(); renderTasks(); renderCalendar(); });
+      list.appendChild(el);
+    });
 
     const scheduled = allTasks.filter(t => t.time);
     const unscheduled = allTasks.filter(t => !t.time);
@@ -3238,7 +3264,7 @@
     // and setPointerCapture keeps the drag tracking even if the cursor leaves the element.
     contentEl.addEventListener('pointerdown', e => {
       if (e.button !== undefined && e.button !== 0) return; // left click / primary touch only
-      if (e.target.closest('.info-icon')) return; // let the info button get its own untouched click, no swipe capture
+      if (e.target.closest('.info-icon, .note-go')) return; // let the info button get its own untouched click, no swipe capture
       startX = e.clientX; startY = e.clientY; dx = 0; dragging = true; locked = null;
       activePointer = e.pointerId;
       contentEl.style.transition = 'none';
@@ -3763,6 +3789,57 @@
     }
   }
 
+  // ---- Notes -> calendar: pick a day, a start time (wheel), a duration (or N/A); it shows as a thin strip at the top of that day ----
+  let nsNote = null, nsStep = 1, nsDate = '', nsTime = '09:00', nsDur;
+  function openNoteSchedule(id) {
+    nsNote = (state.notes || []).find(n => n.id === id);
+    if (!nsNote) return;
+    nsDate = fmtDate(new Date()); nsTime = '09:00'; nsDur = undefined; nsStep = 1;
+    renderNS();
+    document.getElementById('noteSchedBackdrop').classList.add('open');
+  }
+  function closeNS() { document.getElementById('noteSchedBackdrop').classList.remove('open'); nsNote = null; }
+  function nsNext() {
+    if (nsStep === 1) { const v = document.getElementById('nsDateInput').value; if (!v) return; nsDate = v; nsStep = 2; }
+    else if (nsStep === 2) { nsTime = document.getElementById('nsTimeSel').value || nsTime; nsStep = 3; }
+    renderNS();
+  }
+  function nsBack() { nsStep = Math.max(1, nsStep - 1); renderNS(); }
+  function nsPickDur(v) { nsDur = v; renderNS(); }
+  function nsSave() {
+    if (nsDur === undefined) { alert('Pick a duration, or N/A.'); return; }
+    state.noteEvents = state.noteEvents || {};
+    (state.noteEvents[nsDate] = state.noteEvents[nsDate] || []).push({ id: uid(), title: nsNote.text.trim().split('\n')[0].slice(0, 120), time: nsTime, dur: nsDur });
+    save(); closeNS(); renderCalendar();
+    if (document.getElementById('dayDetailSection').style.display === 'block') renderTasks();
+  }
+  function renderNS() {
+    const t = document.getElementById('nsTitle'), b = document.getElementById('nsBody'), a = document.getElementById('nsActions');
+    const btn = (cls, label, fn) => `<button class="btn ${cls}" onclick="${fn}">${label}</button>`;
+    const preview = `<div style="font-size:13px;opacity:.7;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>`;
+    b.innerHTML = '';
+    if (nsStep === 1) {
+      t.textContent = 'Which day?';
+      b.innerHTML = `<input class="sheet-input" id="nsDateInput" type="date" value="${nsDate}">`;
+      a.innerHTML = btn('btn-secondary', 'cancel', 'closeNS()') + btn('btn-primary', 'next', 'nsNext()');
+    } else if (nsStep === 2) {
+      t.textContent = 'Start time';
+      const sel = document.createElement('select'); sel.id = 'nsTimeSel'; sel.style.display = 'none';
+      for (let m = 0; m < 24 * 60; m += 5) { const o = document.createElement('option'); o.value = minutesToTime(m); o.textContent = fmtTime(o.value); sel.appendChild(o); }
+      sel.value = nsTime; sel.dataset.label = ' '; sel._twGroup = [sel];
+      b.appendChild(sel);
+      a.innerHTML = btn('btn-secondary', 'back', 'nsBack()') + btn('btn-primary', 'next', 'nsNext()');
+      twRender(sel);
+    } else {
+      t.textContent = 'How long?';
+      const chips = [[15, '15m'], [30, '30m'], [45, '45m'], [60, '1h'], [90, '1h 30m'], [120, '2h'], [180, '3h'], [240, '4h']];
+      b.innerHTML = chips.map(([m, l]) => `<span class="ns-chip ${nsDur === m ? 'on' : ''}" onclick="nsPickDur(${m})">${l}</span>`).join('') +
+        `<span class="ns-chip ${nsDur === null ? 'on' : ''}" onclick="nsPickDur(null)">N/A</span>` +
+        `<div style="margin-top:6px;"><input class="sheet-input" id="nsCustom" type="number" inputmode="numeric" placeholder="or type minutes" onchange="nsPickDur(Math.max(1, Math.round(Number(this.value) || 0)) || undefined)" style="width:100%;"></div>`;
+      a.innerHTML = btn('btn-secondary', 'back', 'nsBack()') + btn('btn-primary', 'save', 'nsSave()');
+    }
+  }
+
   function renderNotes() {
     const list = document.getElementById('notesList');
     list.innerHTML = '';
@@ -3775,6 +3852,8 @@
       item.className = 'note-item';
       item.innerHTML = `<div class="note-text"></div><div class="note-date">${n.date}</div>`;
       item.querySelector('.note-text').textContent = n.text;
+      const go = document.createElement('div'); go.className = 'note-go'; go.textContent = '➜'; go.onclick = (e) => { e.stopPropagation(); openNoteSchedule(n.id); };
+      item.appendChild(go);
       const wrap = makeSwipeable(item, () => {
         state.notes = state.notes.filter(x => x.id !== n.id);
         save(); renderNotes();
