@@ -3800,7 +3800,7 @@
   }
   function closeNS() { document.getElementById('noteSchedBackdrop').classList.remove('open'); nsNote = null; }
   function nsNext() {
-    if (nsStep === 1) { const v = document.getElementById('nsDateInput').value; if (!v) return; nsDate = v; nsStep = 2; }
+    if (nsStep === 1) { const v = document.getElementById('nsDateInput').value; if (!v) return; if (v < fmtDate(new Date())) { alert('That day already passed. Pick today or later.'); return; } nsDate = v; nsStep = 2; }
     else if (nsStep === 2) { nsTime = document.getElementById('nsTimeSel').value || nsTime; nsStep = 3; }
     renderNS();
   }
@@ -3831,7 +3831,9 @@
     b.innerHTML = '';
     if (nsStep === 1) {
       t.textContent = 'Which day?';
-      b.innerHTML = `<input class="sheet-input" id="nsDateInput" type="date" value="${nsDate}">`;
+      b.innerHTML = `<input class="sheet-input" id="nsDateInput" type="date" min="${fmtDate(new Date())}" value="${nsDate}"><div id="nsDateWords" style="text-align:center;font-size:15px;font-weight:700;margin:2px 0 12px;"></div>`;
+      const words = () => { const v = document.getElementById('nsDateInput').value; document.getElementById('nsDateWords').textContent = v ? new Date(v + 'T00:00').toLocaleDateString('default', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : ''; };
+      document.getElementById('nsDateInput').addEventListener('input', words); document.getElementById('nsDateInput').addEventListener('change', words); words();
       a.innerHTML = btn('btn-secondary', 'cancel', 'closeNS()') + btn('btn-primary', 'next', 'nsNext()');
     } else if (nsStep === 2) {
       t.textContent = 'Start time';
