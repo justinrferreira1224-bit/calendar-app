@@ -480,6 +480,18 @@
   .swipe-content[class*="task-item-"] .task-title:not(.done) { color: #f2f4f6; }
   .swipe-content[class*="task-item-"] .task-meta { color: rgba(255,255,255,0.7); }
   .swipe-content[class*="task-item-"] .info-icon { border-color: rgba(255,255,255,0.6); color: rgba(255,255,255,0.85); }
+
+  /* ---- Apple-style time wheels (hour | minute | AM/PM) ---- */
+  #workoutTimeInput, #workoutEndTimeInput { display: none !important; }
+  .tw-label { font-size: 12px; font-weight: 700; opacity: .7; margin: 4px 2px 6px; }
+  .twheel { display: flex; position: relative; height: 176px; margin-bottom: 12px; background: #1c1c1e; border-radius: 14px; overflow: hidden; }
+  .twheel::before { content: ''; position: absolute; left: 6px; right: 6px; top: 68px; height: 40px; background: rgba(255,255,255,0.13); border-radius: 9px; pointer-events: none; }
+  .twheel::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(28,28,30,0.95) 0%, rgba(28,28,30,0) 32%, rgba(28,28,30,0) 68%, rgba(28,28,30,0.95) 100%); }
+  .twheel .twcol { flex: 1; height: 176px; overflow-y: scroll; scroll-snap-type: y mandatory; padding: 68px 0; text-align: center; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .twheel .twcol::-webkit-scrollbar { display: none; }
+  .twheel .twcol div { height: 40px; line-height: 40px; scroll-snap-align: center; font-size: 22px; color: #8e8e93; cursor: pointer; }
+  .twheel .twcol div.sel { color: #fff; font-weight: 600; }
+  .twheel .twmsg { flex: 1; text-align: center; line-height: 176px; opacity: .7; }
 </style>
 </head>
 <body>
@@ -1655,6 +1667,58 @@
     }
   }
 
+  // ---- Apple-style wheel for the time picker: reads the (hidden) select's free times, shows hour | minute | AM/PM ----
+  function twParse(v) { const [h, m] = v.split(':').map(Number); return { v, h12: (h % 12) || 12, m, ap: h < 12 ? 'AM' : 'PM' }; }
+  function twRender(sel) {
+    if (!sel._tw) {
+      const lab = document.createElement('div'); lab.className = 'tw-label';
+      const box = document.createElement('div'); box.className = 'twheel';
+      sel.parentNode.insertBefore(lab, sel.nextSibling); sel.parentNode.insertBefore(box, lab.nextSibling);
+      sel._tw = box; sel._twLab = lab;
+    }
+    const box = sel._tw, lab = sel._twLab;
+    const on = sel.dataset.show !== '0';
+    box.style.display = on ? 'flex' : 'none';
+    lab.style.display = on ? '' : 'none';
+    lab.textContent = sel.id === 'workoutEndTimeInput' ? 'End' : (document.getElementById('workoutEndTimeInput').dataset.show === '0' ? 'Start time' : 'Start');
+    if (!on) return;
+    const opts = Array.from(sel.options).filter(o => o.value).map(o => twParse(o.value));
+    box.innerHTML = '';
+    if (!opts.length) { box.innerHTML = '<div class="twmsg">No free time that day</div>'; return; }
+    let cur = twParse(sel.value || opts[0].v);
+    if (!opts.some(o => o.v === cur.v)) cur = opts[0];
+    const cols = [
+      { key: 'h12', items: Array.from(new Set(opts.filter(o => o.ap === cur.ap).map(o => o.h12))), val: cur.h12, fmt: x => String(x) },
+      { key: 'm', items: Array.from(new Set(opts.filter(o => o.ap === cur.ap && o.h12 === cur.h12).map(o => o.m))), val: cur.m, fmt: x => String(x).padStart(2, '0') },
+      { key: 'ap', items: Array.from(new Set(opts.map(o => o.ap))).sort(), val: cur.ap, fmt: x => x }
+    ];
+    cols.forEach(col => {
+      const el = document.createElement('div'); el.className = 'twcol';
+      col.items.forEach(x => { const d = document.createElement('div'); d.textContent = col.fmt(x); if (x === col.val) d.className = 'sel'; d.onclick = () => { el.scrollTo({ top: col.items.indexOf(x) * 40, behavior: 'smooth' }); }; el.appendChild(d); });
+      box.appendChild(el);
+      const idx = Math.max(0, col.items.indexOf(col.val));
+      el.scrollTop = idx * 40; requestAnimationFrame(() => { el.scrollTop = idx * 40; });
+      let t = null;
+      el.addEventListener('scroll', () => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          const i = Math.min(col.items.length - 1, Math.max(0, Math.round(el.scrollTop / 40)));
+          const pick = col.items[i];
+          if (pick === col.val) return;
+          // choose the free time that matches the changed column (and keeps the others if it can)
+          let want;
+          if (col.key === 'h12') want = opts.filter(o => o.ap === cur.ap && o.h12 === pick).sort((a, b) => Math.abs(a.m - cur.m) - Math.abs(b.m - cur.m))[0];
+          else if (col.key === 'm') want = opts.find(o => o.ap === cur.ap && o.h12 === cur.h12 && o.m === pick);
+          else want = opts.filter(o => o.ap === pick).sort((a, b) => (Math.abs(a.h12 - cur.h12) * 60 + Math.abs(a.m - cur.m)) - (Math.abs(b.h12 - cur.h12) * 60 + Math.abs(b.m - cur.m)))[0];
+          if (!want) return;
+          sel.value = want.v;
+          if (sel.onchange) sel.onchange();
+          twRender(document.getElementById('workoutTimeInput'));
+          twRender(document.getElementById('workoutEndTimeInput'));
+        }, 90);
+      });
+    });
+  }
   function openWorkoutTimeSheet() {
     document.getElementById('workoutTimeSheetTitle').textContent = 'Schedule ' + pendingScheduleTitle;
     const select = document.getElementById('workoutTimeInput');
@@ -1712,7 +1776,7 @@
       };
       select.onchange = fillEnds;
       fillEnds();
-      endSelect.style.display = '';
+      endSelect.dataset.show = '1';
     } else {
       select.onchange = null;
       // Block out any hour whose start would overlap an already-booked task that day,
@@ -1748,9 +1812,10 @@
         opt.textContent = fmtTime(opt.value);
         select.appendChild(opt);
       });
-      endSelect.style.display = 'none';
+      endSelect.dataset.show = '0';
     }
     document.getElementById('workoutTimeBackdrop').classList.add('open');
+    twRender(select); twRender(endSelect);
   }
   function closeWorkoutTimeSheet() {
     document.getElementById('workoutTimeBackdrop').classList.remove('open');
