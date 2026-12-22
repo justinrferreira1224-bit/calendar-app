@@ -1238,11 +1238,6 @@
         <div id="projDotInfo" style="text-align:center;font-size:13px;min-height:20px;margin-top:4px;opacity:.9;">Tap a dot to see where you're sitting</div>
         <div style="display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:10px;margin-top:4px;opacity:.85;">
           <span style="color:#4caf50;">━ commission</span><span style="color:#999;">━ hourly</span></div>
-        ${pc.worked ? `<div style="display:flex;justify-content:space-around;text-align:center;margin-top:8px;">
-          <div><div style="font-size:10px;opacity:.7;">Expected</div><div style="font-size:18px;font-weight:800;color:#4caf50;">$${net(pc.expected)}</div><div style="font-size:9px;opacity:.6;">${mm(pc.avg)}/shift pace</div></div>
-          <div><div style="font-size:10px;opacity:.7;">Potential</div><div style="font-size:18px;font-weight:800;color:#f5c518;">$${net(pc.potential)}</div><div style="font-size:9px;opacity:.6;">best shift ${mm(pc.best)}</div></div></div>
-          <div style="text-align:center;font-size:9px;opacity:.55;margin-top:6px;">${pc.worked} worked, ${pc.remaining} left · take-home after tax</div>`
-        : `<div style="text-align:center;font-size:12px;opacity:.7;margin-top:8px;">Log some sales and your pace shows up here.</div>`}
       </div>`;
     const fd = ds => new Date(ds + 'T00:00').toLocaleString('default', { month: 'short', day: 'numeric' });
     const tile = (label, val, sub, hi) => `<div style="border:1.5px solid ${hi ? '#1a9e5c' : '#fff'};border-radius:12px;padding:10px 4px;text-align:center;background:#000;"><div style="font-size:11px;font-weight:700;opacity:.8;">${label}</div><div style="font-size:20px;font-weight:800;${val[0] === '$' ? 'color:#4caf50;' : ''}">${val}</div>${sub ? `<div style="font-size:9px;opacity:.6;">${sub}</div>` : ''}</div>`;
@@ -1256,12 +1251,7 @@
        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
          ${tile('Floor', String(C.floor), 'deals')}${tile('Remote', String(C.remote), 'deals')}${tile('Appraisals', String(C.appraisal), '')}
          ${tile('Cars', String(C.car), '')}${tile('MaxCare', String(C.maxcare), '')}${tile('MaxCare+', String(C.maxcareplus), '')}
-         ${tile('GAP', String(C.gap), '')}${tile('Commission', m(P.comm), '', P.usingComm)}${tile('Hourly', m(P.hourly), '', !P.usingComm)}
-       </div>
-       <div style="margin-top:12px;border:1.5px solid #fff;border-radius:12px;padding:12px;text-align:center;background:#000;">
-         <div style="font-size:12px;font-weight:700;opacity:.8;">Expected paycheck (after ${Math.round(TAX_RATE_PP * 100)}% tax)</div>
-         <div style="font-size:28px;font-weight:800;color:#4caf50;">${m(ap.net)}</div>
-         <div style="font-size:10px;opacity:.6;">using ${P.usingComm ? 'your sales pace' : 'hourly'} (the higher one)</div>
+         ${tile('GAP', String(C.gap), '')}${tile('Commission', m(P.comm), '', P.comm > P.hourly)}${tile('Hourly', m(P.hourly), '', P.hourly >= P.comm)}
        </div>`;
     document.getElementById('projBackdrop').classList.add('open');
   }
