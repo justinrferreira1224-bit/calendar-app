@@ -1251,7 +1251,7 @@
        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
          ${tile('Floor', String(C.floor), 'deals')}${tile('Appraisals', String(C.appraisal), '')}${tile('Remote', String(C.remote), 'deals')}
          ${tile('MaxCare', String(C.maxcare), '')}${tile('MaxCare+', String(C.maxcareplus), '')}${tile('GAP', String(C.gap), '')}
-         ${tile('Commission', m(P.comm), '', P.comm > P.hourly, '#2f7bff')}${tile('Cars', String(C.car), '')}${tile('Hourly', m(P.hourly), '', P.hourly >= P.comm)}
+         ${tile('Commission', m(P.comm), '', P.comm > P.hourly)}${tile('Cars', String(C.car), '')}${tile('Hourly', m(P.hourly), '', P.hourly >= P.comm, '#2f7bff')}
        </div>`;
     document.getElementById('projBackdrop').classList.add('open');
   }
