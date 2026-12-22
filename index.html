@@ -1103,11 +1103,11 @@
   function shiftStartSale() { shSale = { type: '', stock: '', split: false, items: {} }; shMode = 's-type'; renderShiftSheet(); }
   function shiftPickType(type) {
     if (type === 'appraisal') { shSale = { type, items: {} }; shiftSaveSale(); return; }
-    shSale.type = type; shMode = 's-stock'; renderShiftSheet();
+    shSale.type = type; shSale.items.car = true; shMode = 's-stock'; renderShiftSheet();
   }
   function shiftStockNext() { shSale.stock = (document.getElementById('shiftStock').value || '').trim(); shMode = 's-split'; renderShiftSheet(); }
   function shiftPickSplit(v) { shSale.split = v; shMode = 's-items'; renderShiftSheet(); }
-  function shiftToggleItem(k) { shSale.items[k] = !shSale.items[k]; renderShiftSheet(); }
+  function shiftSetItem(k, v) { shSale.items[k] = v; renderShiftSheet(); }
   function shiftSaveSale() {
     shSale.id = uid(); shSale.amount = saleAmount(shSale); shSale.ts = nowHM();
     shTask.sales = (shTask.sales || []).concat([shSale]);
@@ -1158,7 +1158,8 @@
       a.innerHTML = btn('btn-secondary', 'back', 'shiftBack()');
     } else if (shMode === 's-items') {
       t.textContent = 'What sold?';
-      b.innerHTML = SALE_ITEMS.map(([k, label]) => { const on = !!shSale.items[k]; return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid #333;font-size:16px;"><span>${label}</span><span style="min-width:64px;text-align:center;padding:8px 0;border-radius:10px;font-weight:800;cursor:pointer;border:1.5px solid ${on ? '#1a9e5c' : '#fff'};background:${on ? '#1a9e5c' : 'transparent'};color:#fff;" onclick="shiftToggleItem('${k}')">${on ? 'Yes' : 'No'}</span></div>`; }).join('');
+      const yn = (k, v, label, col) => { const sel = (!!shSale.items[k]) === v; return `<span style="flex:1;text-align:center;padding:10px 0;border-radius:10px;font-weight:800;cursor:pointer;border:1.5px solid ${sel ? col : '#fff'};background:${sel ? col : 'transparent'};color:#fff;" onclick="shiftSetItem('${k}',${v})">${label}</span>`; };
+      b.innerHTML = SALE_ITEMS.filter(([k]) => k !== 'car').map(([k, label]) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #333;font-size:16px;"><span style="flex:1;">${label}</span><div style="display:flex;gap:8px;width:170px;">${yn(k, true, 'Yes', '#1a9e5c')}${yn(k, false, 'No', '#555')}</div></div>`).join('');
       a.innerHTML = btn('btn-secondary', 'back', 'shiftBack()') + btn('btn-primary', 'save sale', 'shiftSaveSale()');
     }
   }
