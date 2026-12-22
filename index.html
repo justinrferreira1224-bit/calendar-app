@@ -502,6 +502,7 @@
   .note-strip .ns-x { opacity: .55; cursor: pointer; padding: 0 2px; }
   .ns-chip { display: inline-block; padding: 9px 14px; margin: 0 6px 8px 0; border: 1.5px solid #555; border-radius: 10px; font-weight: 700; cursor: pointer; }
   .ns-chip.on { border-color: #fff; background: #262626; }
+  .ns-chip.off { opacity: .25; pointer-events: none; text-decoration: line-through; }
 </style>
 </head>
 <body>
@@ -1180,6 +1181,14 @@
     const avg = worked ? total / worked : 0;
     return { days, perDay, today, worked, remaining, best, total, avg, expected: total + avg * remaining, potential: total + best * remaining };
   }
+  let projDots = [];
+  function projDot(kind, i) {
+    const x = projDots[i]; if (!x) return;
+    const el = document.getElementById('projDotInfo'); if (!el) return;
+    const when = new Date(x.d + 'T00:00').toLocaleDateString('default', { weekday: 'short', month: 'short', day: 'numeric' });
+    const money = n => '$' + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    el.innerHTML = `<span style="opacity:.7;">${when} ·</span> <span style="color:${kind === 'c' ? '#4caf50' : '#bbb'};font-weight:800;">${kind === 'c' ? 'Commission' : 'Hourly'} ${money(kind === 'c' ? x.c : x.h)}</span>`;
+  }
   function paceChart(ap, pc) {
     // one point per shift day: grey stair = hourly pay piling up, green = commission piling up
     const days = [];
@@ -1192,7 +1201,7 @@
       days.push({ d, h, c, worked });
     });
     if (!days.length) return `<div style="text-align:center;font-size:12px;opacity:.7;padding:16px 0;">No shifts this pay period yet.</div>`;
-    const W = 340, H = 230, L = 46, R = 10, T = 12, B = 26, n = days.length;
+    const W = 340, H = 230, L = 54, R = 10, T = 12, B = 26, n = days.length;
     const ymax = Math.max(100, ...days.map(x => Math.max(x.h, x.c))) * 1.06;
     const X = i => n === 1 ? (L + W - R) / 2 : L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (1 - v / ymax);
     let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
@@ -1201,13 +1210,14 @@
     // hourly: left number + dashed guides at the end of every shift
     days.forEach((x, i) => {
       svg += `<line x1="${L}" x2="${X(i)}" y1="${Y(x.h)}" y2="${Y(x.h)}" stroke="#555" stroke-dasharray="3 3"/><line x1="${X(i)}" x2="${X(i)}" y1="${Y(x.h)}" y2="${H - B}" stroke="#333" stroke-dasharray="3 3"/>`;
-      svg += `<text x="${L - 6}" y="${Y(x.h) + 3}" fill="#bbb" font-size="9" text-anchor="end">${Math.round(x.h)}</text>`;
+      svg += `<text x="${L - 6}" y="${Y(x.h) + 3}" fill="#bbb" font-size="9" text-anchor="end">$${Math.round(x.h).toLocaleString()}</text>`;
       svg += `<text x="${X(i)}" y="${H - B + 12}" fill="#bbb" font-size="8" text-anchor="middle">${+x.d.slice(5, 7)}/${+x.d.slice(8)}</text>`;
     });
     svg += `<polyline fill="none" stroke="#999" stroke-width="2" points="${days.map((x, i) => X(i) + ',' + Y(x.h)).join(' ')}"/>`;
-    days.forEach((x, i) => { svg += `<circle cx="${X(i)}" cy="${Y(x.h)}" r="3.5" fill="#bbb" stroke="#000"/>`; });
+    days.forEach((x, i) => { svg += `<circle cx="${X(i)}" cy="${Y(x.h)}" r="3.5" fill="#bbb" stroke="#000"/><circle cx="${X(i)}" cy="${Y(x.h)}" r="13" fill="transparent" style="cursor:pointer;" onclick="projDot('h',${i})"/>`; });
+    projDots = days;
     const wk = days.map((x, i) => ({ x, i })).filter(o => o.x.worked);
-    if (wk.length) svg += `<polyline fill="none" stroke="#4caf50" stroke-width="3" points="${wk.map(o => X(o.i) + ',' + Y(o.x.c)).join(' ')}"/>` + wk.map(o => `<circle cx="${X(o.i)}" cy="${Y(o.x.c)}" r="4" fill="#4caf50" stroke="#000"/>`).join('');
+    if (wk.length) svg += `<polyline fill="none" stroke="#4caf50" stroke-width="3" points="${wk.map(o => X(o.i) + ',' + Y(o.x.c)).join(' ')}"/>` + wk.map(o => `<circle cx="${X(o.i)}" cy="${Y(o.x.c)}" r="4" fill="#4caf50" stroke="#000"/><circle cx="${X(o.i)}" cy="${Y(o.x.c)}" r="13" fill="transparent" style="cursor:pointer;" onclick="projDot('c',${o.i})"/>`).join('');
     svg += `</svg>`;
     return svg;
   }
@@ -1223,6 +1233,7 @@
     const mm = n => '$' + Math.round(n).toLocaleString();
     const paceHtml = `<div style="border:1.5px solid #fff;border-radius:12px;padding:10px;background:#000;margin-bottom:12px;">
         ${paceChart(ap, pc)}
+        <div id="projDotInfo" style="text-align:center;font-size:13px;min-height:20px;margin-top:4px;opacity:.9;">Tap a dot to see where you're sitting</div>
         <div style="display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:10px;margin-top:4px;opacity:.85;">
           <span style="color:#4caf50;">━ commission</span><span style="color:#999;">━ hourly</span></div>
         ${pc.worked ? `<div style="display:flex;justify-content:space-around;text-align:center;margin-top:8px;">
@@ -3801,7 +3812,7 @@
   function closeNS() { document.getElementById('noteSchedBackdrop').classList.remove('open'); nsNote = null; }
   function nsNext() {
     if (nsStep === 1) { const v = document.getElementById('nsDateInput').value; if (!v) return; if (v < fmtDate(new Date())) { alert('That day already passed. Pick today or later.'); return; } nsDate = v; nsStep = 2; }
-    else if (nsStep === 2) { nsTime = document.getElementById('nsTimeSel').value || nsTime; nsStep = 3; }
+    else if (nsStep === 2) { nsTime = document.getElementById('nsTimeSel').value || ''; nsStep = 3; }
     renderNS();
   }
   function nsBack() { nsStep = Math.max(1, nsStep - 1); renderNS(); }
@@ -3837,20 +3848,50 @@
       a.innerHTML = btn('btn-secondary', 'cancel', 'closeNS()') + btn('btn-primary', 'next', 'nsNext()');
     } else if (nsStep === 2) {
       t.textContent = 'Start time';
+      const busy = nsBusy(nsDate);
+      const insideBusy = m => busy.some(x => m >= x.start && m < x.end);
+      const nextStart = m => busy.filter(x => x.start >= m).reduce((n, x) => Math.min(n, x.start), Infinity);
+      const cands = new Set();
+      for (let m = 0; m < 24 * 60; m += 5) cands.add(m);
+      busy.forEach(x => { if (x.end > 0 && x.end < 24 * 60) cands.add(x.end); });
       const sel = document.createElement('select'); sel.id = 'nsTimeSel'; sel.style.display = 'none';
-      for (let m = 0; m < 24 * 60; m += 5) { const o = document.createElement('option'); o.value = minutesToTime(m); o.textContent = fmtTime(o.value); sel.appendChild(o); }
-      sel.value = nsTime; sel.dataset.label = ' '; sel._twGroup = [sel];
+      Array.from(cands).sort((x, y) => x - y).forEach(m => {
+        if (insideBusy(m) || nextStart(m) - m < 5) return;
+        const o = document.createElement('option'); o.value = minutesToTime(m); o.textContent = fmtTime(o.value); sel.appendChild(o);
+      });
+      if (sel.options.length) sel.value = Array.from(sel.options).some(o => o.value === nsTime) ? nsTime : sel.options[0].value;
+      sel.dataset.label = ' '; sel._twGroup = [sel];
       b.appendChild(sel);
-      a.innerHTML = btn('btn-secondary', 'back', 'nsBack()') + btn('btn-primary', 'next', 'nsNext()');
+      a.innerHTML = btn('btn-secondary', 'back', 'nsBack()') + btn('btn-primary', sel.options.length ? 'next' : 'skip (N/A only)', 'nsNext()');
       twRender(sel);
     } else {
       t.textContent = 'How long?';
+      const busy = nsTime ? nsBusy(nsDate) : [];
+      const st = nsTime ? timeToMinutes(nsTime) : 0;
+      nsMax = nsTime ? busy.filter(x => x.start >= st).reduce((n, x) => Math.min(n, x.start - st), Infinity) : 0;
       const chips = [[15, '15m'], [30, '30m'], [45, '45m'], [60, '1h'], [90, '1h 30m'], [120, '2h'], [180, '3h'], [240, '4h']];
-      b.innerHTML = chips.map(([m, l]) => `<span class="ns-chip ${nsDur === m ? 'on' : ''}" onclick="nsPickDur(${m})">${l}</span>`).join('') +
+      b.innerHTML = chips.map(([m, l]) => `<span class="ns-chip ${nsDur === m ? 'on' : ''} ${m > nsMax ? 'off' : ''}" ${m > nsMax ? '' : `onclick="nsPickDur(${m})"`}>${l}</span>`).join('') +
         `<span class="ns-chip ${nsDur === null ? 'on' : ''}" onclick="nsPickDur(null)">N/A</span>` +
-        `<div style="margin-top:6px;"><input class="sheet-input" id="nsCustom" type="number" inputmode="numeric" placeholder="or type minutes" onchange="nsPickDur(Math.max(1, Math.round(Number(this.value) || 0)) || undefined)" style="width:100%;"></div>`;
+        (nsMax > 0 ? `<div style="margin-top:6px;"><input class="sheet-input" id="nsCustom" type="number" inputmode="numeric" placeholder="or type minutes" oninput="nsTyped(this.value)" style="width:100%;"><div id="nsCustomNote" style="font-size:11px;opacity:.6;margin-top:4px;">${Number.isFinite(nsMax) ? 'max ' + nsMax + ' min free here' : ''}</div></div>` : `<div style="font-size:12px;opacity:.6;margin-top:6px;">Nothing free at that time, so only N/A works.</div>`);
       a.innerHTML = btn('btn-secondary', 'back', 'nsBack()') + btn('btn-primary', 'save', 'nsSave()');
     }
+  }
+  let nsMax = Infinity;
+  function nsBusy(date) {
+    const busy = [];
+    (state.tasks[date] || []).filter(t => t.time).forEach(t => { const st = timeToMinutes(t.time); busy.push({ start: st, end: st + (Number(t.dur) || 0) }); });
+    (state.tasks[addDays(date, -1)] || []).filter(t => t.time && timeToMinutes(t.time) + (Number(t.dur) || 0) > 24 * 60).forEach(t => { const e = timeToMinutes(t.time) + (Number(t.dur) || 0) - 24 * 60; if (e > 0) busy.push({ start: 0, end: e }); });
+    (state.tasks[addDays(date, 1)] || []).filter(t => t.time).forEach(t => { const st = timeToMinutes(t.time) + 24 * 60; busy.push({ start: st, end: st + (Number(t.dur) || 0) }); });
+    return busy;
+  }
+  function nsTyped(v) {
+    const n = Math.round(Number(v));
+    const note = document.getElementById('nsCustomNote');
+    document.querySelectorAll('.ns-chip').forEach(c => c.classList.remove('on'));
+    if (!n || n < 1) { nsDur = undefined; return; }
+    if (n > nsMax) { nsDur = undefined; if (note) { note.textContent = 'only ' + nsMax + ' min free here'; note.style.color = '#ff5252'; } return; }
+    nsDur = n;
+    if (note) { note.style.color = ''; note.textContent = Number.isFinite(nsMax) ? 'max ' + nsMax + ' min free here' : ''; }
   }
 
   function renderNotes() {
