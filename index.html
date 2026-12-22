@@ -647,10 +647,10 @@
 </div>
 
 <div class="sheet-backdrop" id="projBackdrop">
-  <div class="sheet">
+  <div class="sheet" style="position:relative;">
+    <div style="position:sticky;top:0;height:0;z-index:5;"><span onclick="document.getElementById('projBackdrop').classList.remove('open')" style="position:absolute;top:0;right:0;font-size:26px;line-height:1;padding:6px 8px;cursor:pointer;opacity:.85;">&#10005;</span></div>
     <h3>Projected Paycheck</h3>
     <div id="projBody"></div>
-    <div class="sheet-actions"><button class="btn btn-secondary" onclick="document.getElementById('projBackdrop').classList.remove('open')">close</button></div>
   </div>
 </div>
 
