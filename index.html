@@ -1240,7 +1240,7 @@
           <span style="color:#4caf50;">━ commission</span><span style="color:#999;">━ hourly</span></div>
       </div>`;
     const fd = ds => new Date(ds + 'T00:00').toLocaleString('default', { month: 'short', day: 'numeric' });
-    const tile = (label, val, sub, hi) => `<div style="border:1.5px solid ${hi ? '#1a9e5c' : '#fff'};border-radius:12px;padding:10px 4px;text-align:center;background:#000;"><div style="font-size:11px;font-weight:700;opacity:.8;">${label}</div><div style="font-size:20px;font-weight:800;${val[0] === '$' ? 'color:#4caf50;' : ''}">${val}</div>${sub ? `<div style="font-size:9px;opacity:.6;">${sub}</div>` : ''}</div>`;
+    const tile = (label, val, sub, hi, col) => `<div style="border:1.5px solid ${hi ? (col || '#1a9e5c') : '#fff'};border-radius:12px;padding:10px 4px;text-align:center;background:#000;"><div style="font-size:11px;font-weight:700;opacity:.8;">${label}</div><div style="font-size:20px;font-weight:800;${val[0] === '$' ? 'color:' + (col || '#4caf50') + ';' : ''}">${val}</div>${sub ? `<div style="font-size:9px;opacity:.6;">${sub}</div>` : ''}</div>`;
     const m = n => '$' + Math.round(n).toLocaleString();
     document.getElementById('projBody').innerHTML =
       `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
@@ -1249,9 +1249,9 @@
          <span style="font-size:22px;padding:0 12px;cursor:pointer;" onclick="projShift(1)">&rarr;</span></div>
        ${paceHtml}
        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-         ${tile('Floor', String(C.floor), 'deals')}${tile('Remote', String(C.remote), 'deals')}${tile('Appraisals', String(C.appraisal), '')}
-         ${tile('Cars', String(C.car), '')}${tile('MaxCare', String(C.maxcare), '')}${tile('MaxCare+', String(C.maxcareplus), '')}
-         ${tile('GAP', String(C.gap), '')}${tile('Commission', m(P.comm), '', P.comm > P.hourly)}${tile('Hourly', m(P.hourly), '', P.hourly >= P.comm)}
+         ${tile('Floor', String(C.floor), 'deals')}${tile('Appraisals', String(C.appraisal), '')}${tile('Remote', String(C.remote), 'deals')}
+         ${tile('MaxCare', String(C.maxcare), '')}${tile('MaxCare+', String(C.maxcareplus), '')}${tile('GAP', String(C.gap), '')}
+         ${tile('Commission', m(P.comm), '', P.comm > P.hourly, '#2f7bff')}${tile('Cars', String(C.car), '')}${tile('Hourly', m(P.hourly), '', P.hourly >= P.comm)}
        </div>`;
     document.getElementById('projBackdrop').classList.add('open');
   }
