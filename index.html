@@ -2320,9 +2320,41 @@
     const weekday = scheduledTask ? new Date(selectedDate + 'T00:00').getDay()
       : (routineDay !== null ? routineDay : new Date().getDay());
     const steps = MORNING_STEPS.filter(s => !s.days || s.days.includes(weekday));
-    ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Morning Routine', icon: '&#9728;&#65039;' };
+    ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Morning Routine', icon: '&#9728;&#65039;', done: {} };
     document.getElementById('workoutSession').classList.add('open');
-    msRenderStep();
+    msRenderGrid();
+  }
+
+  // Morning routine home: every step of the day in a grid. Tap one to run it on its own.
+  function msRenderGrid() {
+    clearInterval(msTimerHandle); msTimerHandle = null;
+    const n = ms.steps.length, d = Object.keys(ms.done).length;
+    msSetProgress(`${d} of ${n} done`);
+    const box = (st, i) => { const on = !!ms.done[i]; return `<div onclick="msOpenStep(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:6px;border-radius:14px;cursor:pointer;border:1.5px solid ${on ? '#1a9e5c' : '#e0b400'};background:${on ? 'rgba(26,158,92,.18)' : '#000'};font-weight:800;font-size:14px;line-height:1.15;"><span>${st.name}</span><span style="font-size:11px;font-weight:600;opacity:.7;">${on ? '&#10003; done' : Math.round(st.sec / 60) + ' min'}</span></div>`; };
+    document.getElementById('wsBody').innerHTML = `
+      <div class="ws-kicker">${ms.name}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:420px;margin:18px auto 22px;">${ms.steps.map(box).join('')}</div>
+      <button class="ws-btn ws-btn-primary" onclick="msFinishSession()">Finish routine</button>`;
+  }
+  function msOpenStep(i) {
+    ms.index = i;
+    const step = ms.steps[i];
+    msSetProgress(`Step ${i + 1} of ${ms.steps.length}`);
+    document.getElementById('wsBody').innerHTML = `
+      <div class="ws-kicker">${ms.name}</div>
+      <div class="ws-title">${step.name}</div>
+      <div class="ws-timer" id="wsClock">${wsFmtClock(step.sec)}</div>
+      <button class="ws-btn ws-btn-primary" onclick="msStepDone()">Done</button>
+      <button class="ws-btn ws-btn-secondary" onclick="msRenderGrid()" style="margin-top:10px;">Back</button>`;
+    msStartCountdown(step.sec,
+      () => { const el = document.getElementById('wsClock'); if (el) el.textContent = wsFmtClock(ms.secondsLeft); },
+      () => msStepDone()
+    );
+  }
+  function msStepDone() {
+    clearInterval(msTimerHandle); msTimerHandle = null;
+    ms.done[ms.index] = true;
+    if (Object.keys(ms.done).length >= ms.steps.length) msRenderComplete(); else msRenderGrid();
   }
 
   function openNightSession(scheduledTask) {
