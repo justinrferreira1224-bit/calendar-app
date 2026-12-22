@@ -1190,7 +1190,7 @@
     const el = document.getElementById('projDotInfo'); if (!el) return;
     const when = new Date(x.d + 'T00:00').toLocaleDateString('default', { weekday: 'short', month: 'short', day: 'numeric' });
     const money = n => '$' + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    el.innerHTML = `<span style="opacity:.7;">${when} ·</span> <span style="color:${kind === 'c' ? '#4caf50' : '#bbb'};font-weight:800;">${kind === 'c' ? 'Commission' : 'Hourly'} ${money(kind === 'c' ? x.c : x.h)}</span>`;
+    el.innerHTML = `<span style="opacity:.7;">${when} ·</span> <span style="color:${kind === 'c' ? '#4caf50' : '#ff4d4d'};font-weight:800;">${kind === 'c' ? 'Commission' : 'Hourly'} ${money(kind === 'c' ? x.c : x.h)}</span>`;
   }
   function paceChart(ap, pc) {
     // one point per shift day: grey stair = hourly pay piling up, green = commission piling up
@@ -1212,12 +1212,12 @@
     svg += `<text x="${L - 6}" y="${Y(0) + 3}" fill="#bbb" font-size="9" text-anchor="end">$0</text>`;
     // hourly: left number + dashed guides at the end of every shift
     days.forEach((x, i) => {
-      svg += `<line x1="${L}" x2="${X(i)}" y1="${Y(x.h)}" y2="${Y(x.h)}" stroke="#555" stroke-dasharray="3 3"/><line x1="${X(i)}" x2="${X(i)}" y1="${Y(x.h)}" y2="${H - B}" stroke="#333" stroke-dasharray="3 3"/>`;
-      svg += `<text x="${L - 6}" y="${Y(x.h) + 3}" fill="#bbb" font-size="9" text-anchor="end">$${Math.round(x.h).toLocaleString()}</text>`;
+      svg += `<line x1="${L}" x2="${X(i)}" y1="${Y(x.h)}" y2="${Y(x.h)}" stroke="#ff4d4d" stroke-opacity=".55" stroke-dasharray="3 3"/><line x1="${X(i)}" x2="${X(i)}" y1="${Y(x.h)}" y2="${H - B}" stroke="#ff4d4d" stroke-opacity=".3" stroke-dasharray="3 3"/>`;
+      svg += `<text x="${L - 6}" y="${Y(x.h) + 3}" fill="#ff4d4d" font-size="9" text-anchor="end">$${Math.round(x.h).toLocaleString()}</text>`;
       svg += `<text x="${X(i)}" y="${H - B + 12}" fill="#bbb" font-size="8" text-anchor="middle">${+x.d.slice(5, 7)}/${+x.d.slice(8)}</text>`;
     });
-    svg += `<polyline fill="none" stroke="#999" stroke-width="2" points="${days.map((x, i) => X(i) + ',' + Y(x.h)).join(' ')}"/>`;
-    days.forEach((x, i) => { svg += `<circle cx="${X(i)}" cy="${Y(x.h)}" r="3.5" fill="#bbb" stroke="#000"/><circle cx="${X(i)}" cy="${Y(x.h)}" r="13" fill="transparent" style="cursor:pointer;" onclick="projDot('h',${i})"/>`; });
+    svg += `<polyline fill="none" stroke="#ff4d4d" stroke-width="2" points="${days.map((x, i) => X(i) + ',' + Y(x.h)).join(' ')}"/>`;
+    days.forEach((x, i) => { svg += `<circle cx="${X(i)}" cy="${Y(x.h)}" r="3.5" fill="#ff4d4d" stroke="#000"/><circle cx="${X(i)}" cy="${Y(x.h)}" r="13" fill="transparent" style="cursor:pointer;" onclick="projDot('h',${i})"/>`; });
     projDots = days;
     const wk = days.map((x, i) => ({ x, i })).filter(o => o.x.worked);
     if (wk.length) svg += `<polyline fill="none" stroke="#4caf50" stroke-width="3" points="${wk.map(o => X(o.i) + ',' + Y(o.x.c)).join(' ')}"/>` + wk.map(o => `<circle cx="${X(o.i)}" cy="${Y(o.x.c)}" r="4" fill="#4caf50" stroke="#000"/><circle cx="${X(o.i)}" cy="${Y(o.x.c)}" r="13" fill="transparent" style="cursor:pointer;" onclick="projDot('c',${o.i})"/>`).join('');
@@ -1238,7 +1238,7 @@
         ${paceChart(ap, pc)}
         <div id="projDotInfo" style="text-align:center;font-size:13px;min-height:20px;margin-top:4px;opacity:.9;">Tap a dot to see where you're sitting</div>
         <div style="display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:10px;margin-top:4px;opacity:.85;">
-          <span style="color:#4caf50;">━ commission</span><span style="color:#999;">━ hourly</span></div>
+          <span style="color:#4caf50;">━ commission</span><span style="color:#ff4d4d;">━ hourly</span></div>
       </div>`;
     const fd = ds => new Date(ds + 'T00:00').toLocaleString('default', { month: 'short', day: 'numeric' });
     const tile = (label, val, sub, hi, col) => `<div style="border:1.5px solid ${hi ? (col || '#1a9e5c') : '#fff'};border-radius:12px;padding:10px 4px;text-align:center;background:#000;"><div style="font-size:11px;font-weight:700;opacity:.8;">${label}</div><div style="font-size:20px;font-weight:800;${val[0] === '$' ? 'color:' + (col || '#4caf50') + ';' : ''}">${val}</div>${sub ? `<div style="font-size:9px;opacity:.6;">${sub}</div>` : ''}</div>`;
