@@ -1031,6 +1031,8 @@
   let clockRating = null;
   let clockLunch = 60; // unpaid lunch minutes
   // Estimated pay for a scheduled (not yet clocked) shift: assumes a 1 hr unpaid lunch.
+  // pay actually earned: only shifts you worked (clocked in/out, or logged sales). Unworked shifts count $0.
+  function workedPay(t) { return t.clockedOut ? (Number(t.actualPay) || 0) : (t.clockIn || (t.sales || []).length) ? estPay(t) : 0; }
   function estPay(t) { const r = JOB_RATES[t.job] || t.rate || 0; return (r && t.dur > 60) ? Math.round(r * (t.dur - 60) / 60 * 100) / 100 : (Number(t.pay) || 0); }
 
   // Commute block added before every shift. Minutes per job (each job's drive is different).
@@ -1194,13 +1196,13 @@
     const days = [];
     let h = 0, c = 0;
     pc.days.forEach(d => {
-      const ts = (state.tasks[d] || []).filter(t => t.title === 'Work' && t.job && JOB_RATES[t.job]);
+      const ts = (state.tasks[d] || []).filter(t => t.title === 'Work' && t.job && JOB_RATES[t.job] && (t.clockIn || t.clockedOut || (t.sales || []).length));
       if (!ts.length) return;
-      ts.forEach(t => { h += t.clockedOut ? (Number(t.actualPay) || 0) : estPay(t); c += (t.sales || []).reduce((n, x) => n + (Number(x.amount) || 0), 0); });
+      ts.forEach(t => { h += workedPay(t); c += (t.sales || []).reduce((n, x) => n + (Number(x.amount) || 0), 0); });
       const worked = ts.some(t => t.clockIn || t.clockedOut || (t.sales || []).length);
       days.push({ d, h, c, worked });
     });
-    if (!days.length) return `<div style="text-align:center;font-size:12px;opacity:.7;padding:16px 0;">No shifts this pay period yet.</div>`;
+    if (!days.length) return `<div style="text-align:center;font-size:12px;opacity:.7;padding:16px 0;">No worked shifts this pay period yet.</div>`;
     const W = 340, H = 230, L = 54, R = 10, T = 12, B = 26, n = days.length;
     const ymax = Math.max(100, ...days.map(x => Math.max(x.h, x.c))) * 1.06;
     const X = i => n === 1 ? (L + W - R) / 2 : L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (1 - v / ymax);
@@ -1386,7 +1388,7 @@
     for (let d = start; d <= end; d = addDays(d, 1)) {
       (state.tasks[d] || []).forEach(t => {
         if (t.title !== 'Work' || !t.job || !JOB_RATES[t.job]) return;
-        hourly += t.clockedOut ? (Number(t.actualPay) || 0) : estPay(t);
+        hourly += workedPay(t);
         (t.sales || []).forEach(x => {
           comm += Number(x.amount) || 0;
           c[x.type] = (c[x.type] || 0) + 1;
