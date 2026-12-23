@@ -2288,7 +2288,7 @@
     { name: 'Chapo Potty', sec: 10 * 60 },
     { name: 'Brush Teeth + Floss', sec: 5 * 60 },
     { name: 'Shower', sec: 20 * 60 },
-    { name: 'Get Dressed/Get Ready', sec: 15 * 60 },
+    { name: 'Get Ready', sec: 15 * 60, list: ['Dry up', 'Deodorant', 'Get dressed', 'Cologne', 'Hair'] },
     { name: 'Vitamins & Meds', sec: 5 * 60 },
     { name: 'Coffee', sec: 10 * 60 },
     { name: 'Shave', sec: 10 * 60, days: [0, 3, 5] }, // Sun, Wed, Fri
@@ -2346,12 +2346,18 @@
       <div class="ws-kicker">${ms.name}</div>
       <div class="ws-title">${step.name}</div>
       <div class="ws-timer" id="wsClock">${wsFmtClock(step.sec)}</div>
+      ${step.list ? `<div id="msList" style="width:100%;max-width:320px;margin:0 auto 18px;">${step.list.map((t, k) => `<div onclick="msToggleSub(${k})" id="msSub${k}" style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #2a2a2a;font-size:17px;font-weight:700;cursor:pointer;"><span class="ms-ck" style="width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #e0b400;display:flex;align-items:center;justify-content:center;font-size:14px;"></span><span>${t}</span></div>`).join('')}</div>` : ''}
       <button class="ws-btn ws-btn-primary" onclick="msStepDone()">Done</button>
       <button class="ws-btn ws-btn-secondary" onclick="msRenderGrid()" style="margin-top:10px;">Back</button>`;
     msStartCountdown(step.sec,
       () => { const el = document.getElementById('wsClock'); if (el) el.textContent = wsFmtClock(ms.secondsLeft); },
       () => msStepDone()
     );
+  }
+  function msToggleSub(k) {
+    ms.sub = ms.sub || {}; const key = ms.index + '-' + k; ms.sub[key] = !ms.sub[key];
+    const row = document.getElementById('msSub' + k), on = ms.sub[key];
+    row.style.opacity = on ? '.5' : '1'; row.querySelector('.ms-ck').innerHTML = on ? '&#10003;' : ''; row.querySelector('.ms-ck').style.background = on ? '#22b866' : 'transparent'; row.querySelector('.ms-ck').style.borderColor = on ? '#22b866' : '#e0b400';
   }
   function msStepDone() {
     clearInterval(msTimerHandle); msTimerHandle = null;
