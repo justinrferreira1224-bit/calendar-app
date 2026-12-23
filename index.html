@@ -1372,7 +1372,7 @@
   }
 
   // ---- CarMax pay periods: 2 weeks ending every other Friday (anchor Oct 23, 2026), paid the Friday a week later.
-  const PAY_ANCHOR_END = '2026-10-23', TAX_RATE_PP = 0.20;
+  const PAY_ANCHOR_END = '2026-10-24', TAX_RATE_PP = 0.20;
   function periodParts(start, end) {
     let hourly = 0, comm = 0;
     const c = { floor: 0, remote: 0, appraisal: 0, car: 0, maxcare: 0, maxcareplus: 0, gap: 0 };
@@ -1395,7 +1395,7 @@
     const base = new Date(PAY_ANCHOR_END + 'T00:00');
     for (let k = -30; k <= 30; k++) {
       const end = addDays(PAY_ANCHOR_END, k * 14);
-      const payday = addDays(end, 7);
+      const payday = addDays(end, 6);
       if (payday.slice(0, 7) !== ym) continue;
       const start = addDays(end, -13);
       const gross = periodGross(start, end);
@@ -1420,7 +1420,7 @@
     const today = fmtDate(new Date());
     for (let k = -60; k <= 60; k++) {
       if (addDays(PAY_ANCHOR_END, k * 14) >= today) {
-        const end = addDays(PAY_ANCHOR_END, (k + off) * 14), payday = addDays(end, 7);
+        const end = addDays(PAY_ANCHOR_END, (k + off) * 14), payday = addDays(end, 6);
         const start = addDays(end, -13), parts = periodParts(start, end);
         const ap = { start, end, payday, parts };
         // the paycheck we show = what's expected at your current sales pace (never below hourly)
