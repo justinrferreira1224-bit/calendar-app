@@ -2286,7 +2286,7 @@
 
   const MORNING_STEPS = [
     { name: 'Chapo Potty', sec: 10 * 60 },
-    { name: 'Brush Teeth + Floss', sec: 5 * 60 },
+    { name: 'Brush Teeth + Floss', sec: 5 * 60, parts: [{ name: 'Brush Teeth', sec: 150 }, { name: 'Floss', sec: 150 }] },
     { name: 'Shower', sec: 20 * 60 },
     { name: 'Get Ready', sec: 15 * 60, list: ['Dry up', 'Deodorant', 'Get dressed', 'Cologne', 'Hair'] },
     { name: 'Vitamins & Meds', sec: 5 * 60 },
@@ -2327,7 +2327,7 @@
 
   // Morning routine home: every step of the day in a grid. Tap one to run it on its own.
   function msRenderGrid() {
-    clearInterval(msTimerHandle); msTimerHandle = null;
+    clearInterval(msTimerHandle); msTimerHandle = null; clearInterval(msPartHandle); msPartHandle = null;
     const n = ms.steps.length, d = Object.keys(ms.done).length;
     msSetProgress(`${d} of ${n} done`);
     const box = (st, i) => { const on = !!ms.done[i]; return `<div onclick="msOpenStep(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:10px 6px;border-radius:10px;cursor:pointer;border:1.5px solid ${on ? '#22b866' : '#e0b400'};background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);"><span class="ms-nm" style="font-weight:800;font-size:12px;line-height:1.15;white-space:nowrap;max-width:100%;">${st.name}</span>${on ? `<span style="font-weight:900;font-size:17px;letter-spacing:1px;color:#22b866;">DONE</span>` : ''}<span style="font-size:11px;font-weight:600;opacity:.7;">${on ? msFmtTook((ms.took || {})[i]) : Math.round(st.sec / 60) + ' min'}</span></div>`; };
@@ -2342,6 +2342,7 @@
   function msOpenStep(i) {
     ms.index = i;
     const step = ms.steps[i];
+    if (step.parts) { msOpenParts(i); return; }
     msSetProgress(`Step ${i + 1} of ${ms.steps.length}`);
     document.getElementById('wsBody').innerHTML = `
       <div class="ws-kicker">${ms.name}</div>
@@ -2360,11 +2361,48 @@
     const row = document.getElementById('msSub' + k), on = ms.sub[key];
     row.style.opacity = on ? '.5' : '1'; row.querySelector('.ms-ck').innerHTML = on ? '&#10003;' : ''; row.querySelector('.ms-ck').style.background = on ? '#22b866' : 'transparent'; row.querySelector('.ms-ck').style.borderColor = on ? '#22b866' : '#e0b400';
   }
-  function msStepDone() {
+  // A step split into parts (Brush Teeth / Floss): each part has its own Start button and timer.
+  let msPartHandle = null;
+  function msOpenParts(i) {
+    const step = ms.steps[i];
+    ms.parts = step.parts.map(p => ({ name: p.name, sec: p.sec, left: p.sec, state: 'idle' }));
+    msSetProgress(`Step ${i + 1} of ${ms.steps.length}`);
+    document.getElementById('wsBody').innerHTML = `
+      <div class="ws-kicker">${ms.name}</div>
+      <div class="ws-title">${step.name}</div>
+      <div style="display:flex;gap:12px;width:100%;max-width:380px;margin:6px auto 20px;">${ms.parts.map((pt, k) => `<div style="flex:1;border:1.5px solid #e0b400;border-radius:10px;background:linear-gradient(180deg, #1f2124 0%, #141517 100%);padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:14px;"><div style="font-weight:800;font-size:17px;">${pt.name}</div><div id="msPt${k}" style="font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;">${wsFmtClock(pt.sec)}</div><button id="msPb${k}" class="ws-btn ws-btn-primary" style="width:100%;margin:0;" onclick="msPartBtn(${k})">Start</button></div>`).join('')}</div>
+      <button class="ws-btn ws-btn-secondary" onclick="msPartsBack()">Back</button>`;
+  }
+  function msPartsBack() { clearInterval(msPartHandle); msPartHandle = null; msRenderGrid(); }
+  function msPartUi(k) {
+    const pt = ms.parts[k], clk = document.getElementById('msPt' + k), btn = document.getElementById('msPb' + k);
+    if (!clk || !btn) return;
+    clk.textContent = wsFmtClock(pt.left);
+    btn.textContent = pt.state === 'idle' ? 'Start' : pt.state === 'running' ? 'Finish' : '\u2713 Done';
+    if (pt.state === 'done') { btn.style.background = '#22b866'; btn.style.opacity = '.7'; clk.style.color = '#22b866'; }
+  }
+  function msPartBtn(k) {
+    const pt = ms.parts[k];
+    if (pt.state === 'done') return;
+    if (pt.state === 'running') { msPartFinish(k); return; }
+    if (ms.parts.some(x => x.state === 'running')) return;
+    pt.state = 'running'; msPartUi(k);
+    clearInterval(msPartHandle);
+    msPartHandle = setInterval(() => { pt.left--; if (pt.left <= 0) { pt.left = 0; msPartFinish(k); } else msPartUi(k); }, 1000);
+  }
+  function msPartFinish(k) {
+    clearInterval(msPartHandle); msPartHandle = null;
+    ms.parts[k].state = 'done'; msPartUi(k);
+    if (ms.parts.every(x => x.state === 'done')) {
+      const total = ms.parts.reduce((n, x) => n + (x.sec - x.left), 0);
+      setTimeout(() => msStepDone(total), 600);
+    }
+  }
+  function msStepDone(tookOverride) {
     clearInterval(msTimerHandle); msTimerHandle = null;
     ms.done[ms.index] = true;
     ms.took = ms.took || {};
-    ms.took[ms.index] = Math.max(1, ms.steps[ms.index].sec - Math.max(0, ms.secondsLeft));
+    ms.took[ms.index] = typeof tookOverride === 'number' ? Math.max(1, tookOverride) : Math.max(1, ms.steps[ms.index].sec - Math.max(0, ms.secondsLeft));
     if (Object.keys(ms.done).length >= ms.steps.length) msRenderComplete(); else msRenderGrid();
   }
 
