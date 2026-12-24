@@ -2320,7 +2320,7 @@
     const weekday = scheduledTask ? new Date(selectedDate + 'T00:00').getDay()
       : (routineDay !== null ? routineDay : new Date().getDay());
     const steps = MORNING_STEPS.filter(s => !s.days || s.days.includes(weekday));
-    ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Morning Routine', icon: '&#9728;&#65039;', done: {} };
+    ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Morning Routine', icon: '&#9728;&#65039;', done: {}, took: {} };
     document.getElementById('workoutSession').classList.add('open');
     msRenderGrid();
   }
@@ -2330,7 +2330,7 @@
     clearInterval(msTimerHandle); msTimerHandle = null;
     const n = ms.steps.length, d = Object.keys(ms.done).length;
     msSetProgress(`${d} of ${n} done`);
-    const box = (st, i) => { const on = !!ms.done[i]; return `<div onclick="msOpenStep(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:10px 6px;border-radius:10px;cursor:pointer;border:1.5px solid ${on ? '#22b866' : '#e0b400'};background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);"><span class="ms-nm" style="font-weight:800;font-size:12px;line-height:1.15;white-space:nowrap;max-width:100%;">${st.name}</span><span style="font-size:11px;font-weight:600;opacity:.7;">${on ? '&#10003; done' : Math.round(st.sec / 60) + ' min'}</span></div>`; };
+    const box = (st, i) => { const on = !!ms.done[i]; return `<div onclick="msOpenStep(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:10px 6px;border-radius:10px;cursor:pointer;border:1.5px solid ${on ? '#22b866' : '#e0b400'};background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);"><span class="ms-nm" style="font-weight:800;font-size:12px;line-height:1.15;white-space:nowrap;max-width:100%;">${st.name}</span>${on ? `<span style="font-weight:900;font-size:17px;letter-spacing:1px;color:#22b866;">DONE</span>` : ''}<span style="font-size:11px;font-weight:600;opacity:.7;">${on ? msFmtTook((ms.took || {})[i]) : Math.round(st.sec / 60) + ' min'}</span></div>`; };
     document.getElementById('wsBody').innerHTML = `
       <div class="ws-kicker">${ms.name}</div>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:420px;margin:18px auto 22px;">${ms.steps.map(box).join('')}</div>
@@ -2338,6 +2338,7 @@
     // one line per name: shrink the text until it fits its box
     document.querySelectorAll('#wsBody .ms-nm').forEach(el => { const w = el.parentElement.clientWidth - 12; let f = 12; while (el.scrollWidth > w && f > 7) { f -= 0.5; el.style.fontSize = f + 'px'; } });
   }
+  function msFmtTook(t) { if (!t) return ''; const m = Math.floor(t / 60), sc = t % 60; return (m ? m + ' min ' : '') + sc + ' sec'; }
   function msOpenStep(i) {
     ms.index = i;
     const step = ms.steps[i];
@@ -2362,6 +2363,8 @@
   function msStepDone() {
     clearInterval(msTimerHandle); msTimerHandle = null;
     ms.done[ms.index] = true;
+    ms.took = ms.took || {};
+    ms.took[ms.index] = Math.max(1, ms.steps[ms.index].sec - Math.max(0, ms.secondsLeft));
     if (Object.keys(ms.done).length >= ms.steps.length) msRenderComplete(); else msRenderGrid();
   }
 
