@@ -869,7 +869,7 @@
   let pendingWorkoutDate = null;
   const WORKOUT_DURATION_MIN = 60; // 15m stretch + 45m lift
   const MORNING_DURATION_MIN = 90; // longest version (shave day) of the morning routine
-  const NIGHT_DURATION_MIN = 94;   // all 14 steps (the 10-min activity is always one of chess/duolingo/bible)
+  const NIGHT_DURATION_MIN = 94;   // all 9 steps (the 10-min activity is always one of chess/duolingo/bible)
 
   // Which routine is currently being scheduled via the gold-glow calendar pick.
   let pendingScheduleTitle = 'Workout';
@@ -2301,23 +2301,19 @@
   ];
 
   const NIGHT_STEPS = [
-    { name: 'Brush Teeth + Floss', sec: 5 * 60 },
-    { name: 'Teeth Whiteners', sec: 10 * 60 },
+    { name: 'Creatine', sec: 10 * 60 },
+    { name: 'Dental Care', sec: 15 * 60, parts: [{ name: 'Brush Teeth', sec: 150 }, { name: 'Floss', sec: 150 }, { name: 'Teeth Whiteners', sec: 600 }], list: ['Set timer for 1 hr'] },
     { name: 'Cleanser', sec: 2 * 60 },
     { name: 'Face Mask', sec: 15 * 60 },
-    { name: 'Toner', sec: 1 * 60 },
-    { name: 'Serum', sec: 2 * 60 },
-    { name: 'Retinol', sec: 2 * 60 },
-    { name: 'Moisturizer', sec: 2 * 60 },
-    { name: 'Creatine', sec: 10 * 60 },
-    { name: 'Chapo Potty', sec: 10 * 60 },
-    { name: 'Feed Chapo', sec: 10 * 60 },
+    { name: 'Face Care', sec: 7 * 60, list: ['Toner', 'Serum', 'Retinol', 'Moisturizer'] },
+    { name: 'Chapo', sec: 20 * 60, parts: [{ name: 'Chapo Potty', sec: 600 }, { name: 'Feed Chapo', sec: 600 }] },
     { name: 'Chess', sec: 10 * 60, days: [0, 3, 5] },        // Sun, Wed, Fri
     { name: 'Duolingo', sec: 10 * 60, days: [1, 2, 4] },     // Mon, Tue, Thu
     { name: 'Bible Read', sec: 10 * 60, days: [6] },         // Sat
     { name: 'Doom Scroll', sec: 5 * 60 },
     { name: 'Texting Delay', sec: 10 * 60 },
   ];
+
 
 
   function openMorningSession(scheduledTask) {
@@ -2375,11 +2371,13 @@
   function msOpenParts(i) {
     const step = ms.steps[i];
     ms.parts = step.parts.map(p => ({ name: p.name, sec: p.sec, left: p.sec, state: 'idle' }));
+    const three = ms.parts.length > 2;
     msSetProgress(`Step ${i + 1} of ${ms.steps.length}`);
     document.getElementById('wsBody').innerHTML = `
       <div class="ws-kicker">${ms.name}</div>
       <div class="ws-title">${step.name}</div>
-      <div style="display:flex;gap:12px;width:100%;max-width:380px;margin:6px auto 20px;">${ms.parts.map((pt, k) => `<div style="flex:1;border:1.5px solid #e0b400;border-radius:10px;background:linear-gradient(180deg, #1f2124 0%, #141517 100%);padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:14px;"><div style="font-weight:800;font-size:17px;">${pt.name}</div><div id="msPt${k}" style="font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;">${wsFmtClock(pt.sec)}</div><button id="msPb${k}" class="ws-btn ws-btn-primary" style="width:100%;margin:0;" onclick="msPartBtn(${k})">Start</button></div>`).join('')}</div>
+      <div style="display:flex;gap:${three ? 8 : 12}px;width:100%;max-width:380px;margin:6px auto 16px;">${ms.parts.map((pt, k) => `<div style="flex:1;min-width:0;border:1.5px solid #e0b400;border-radius:10px;background:linear-gradient(180deg, #1f2124 0%, #141517 100%);padding:16px 6px;display:flex;flex-direction:column;align-items:center;gap:14px;"><div style="font-weight:800;font-size:${three ? 13 : 17}px;text-align:center;${three ? "min-height:34px;display:flex;align-items:center;" : ""}">${pt.name}</div><div id="msPt${k}" style="font-size:${three ? 28 : 40}px;font-weight:900;font-variant-numeric:tabular-nums;">${wsFmtClock(pt.sec)}</div><button id="msPb${k}" class="ws-btn ws-btn-primary" style="width:100%;margin:0;padding-left:0;padding-right:0;" onclick="msPartBtn(${k})">Start</button></div>`).join('')}</div>
+      ${step.list ? `<div id="msList" style="width:100%;max-width:340px;margin:0 auto 14px;">${step.list.map((t, k) => `<div onclick="msToggleSub(${k})" id="msSub${k}" style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #2a2a2a;font-size:17px;font-weight:700;cursor:pointer;"><span class="ms-ck" style="width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #e0b400;display:flex;align-items:center;justify-content:center;font-size:14px;"></span><span>${t}</span></div>`).join('')}</div>` : ''}
       <button class="ws-btn ws-btn-secondary" onclick="msPartsBack()">Back</button>`;
   }
   function msPartsBack() { clearInterval(msPartHandle); msPartHandle = null; msRenderGrid(); }
