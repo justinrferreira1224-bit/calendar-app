@@ -2417,7 +2417,7 @@
     const weekday = scheduledTask ? new Date(selectedDate + 'T00:00').getDay()
       : (routineDay !== null ? routineDay : new Date().getDay());
     const steps = NIGHT_STEPS.filter(s => !s.days || s.days.includes(weekday));
-    ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Night Routine', icon: '&#127769;', done: {}, took: {}, cols: 4 };
+    ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Night Routine', icon: '&#127769;', done: {}, took: {} };
     document.getElementById('workoutSession').classList.add('open');
     msRenderGrid();
   }
