@@ -679,10 +679,12 @@
 <div class="sheet-backdrop" id="buddyBackdrop">
   <div class="sheet">
     <h3 id="buddyBookTitle">Buddy Read</h3>
-    <div id="buddyPages" style="font-size:26px;font-weight:800;text-align:center;padding:14px 0 18px;"></div>
+    <div style="text-align:center;font-size:13px;opacity:.7;padding-top:8px;">&#128278; Bookmark &mdash; what page are you on?</div>
+    <input id="buddyPageInput" type="number" inputmode="numeric" placeholder="page" style="display:block;width:140px;margin:10px auto 16px;text-align:center;font-size:30px;font-weight:800;padding:10px;border-radius:12px;border:1.5px solid #fff;background:#000;color:#fff;">
     <div class="sheet-actions">
       <button class="btn btn-secondary" onclick="closeBuddy()">close</button>
-      <button class="btn btn-primary" id="buddyDoneBtn" onclick="finishBuddy()">done</button>
+      <button class="btn btn-secondary" id="buddyUndoBtn" onclick="buddyUndo()" style="display:none;">undo done</button>
+      <button class="btn btn-primary" id="buddyDoneBtn" onclick="finishBuddy()">save</button>
     </div>
   </div>
 </div>
@@ -3643,17 +3645,22 @@
     buddyTask = task;
     const st = (state.tasks[task._dateKey || selectedDate] || []).find(x => x.id === task.id) || task;
     document.getElementById('buddyBookTitle').textContent = state.buddyBook ? 'Buddy Read — ' + state.buddyBook : 'Buddy Read';
-    document.getElementById('buddyPages').textContent = buddyPagesText(st);
-    document.getElementById('buddyDoneBtn').textContent = st.done ? 'undo done' : 'done';
+    document.getElementById('buddyPageInput').value = state.buddyPage || '';
+    document.getElementById('buddyUndoBtn').style.display = st.done ? '' : 'none';
     document.getElementById('buddyBackdrop').classList.add('open');
   }
   function closeBuddy() { document.getElementById('buddyBackdrop').classList.remove('open'); }
+  // the box is just a bookmark now: save the page you're on and the day's box checks off
   function finishBuddy() {
+    const v = Math.round(Number(document.getElementById('buddyPageInput').value));
+    if (v > 0) state.buddyPage = v;
     const st = buddyTask && (state.tasks[buddyTask._dateKey || selectedDate] || []).find(x => x.id === buddyTask.id);
-    if (st) {
-      if (!st.done) { st.sessionIdx = buddyIdx(st); st.done = true; } else { st.done = false; delete st.sessionIdx; }
-      save(); renderTasks(); renderCalendar();
-    }
+    if (st) st.done = true;
+    save(); renderTasks(); renderCalendar(); closeBuddy();
+  }
+  function buddyUndo() {
+    const st = buddyTask && (state.tasks[buddyTask._dateKey || selectedDate] || []).find(x => x.id === buddyTask.id);
+    if (st) { st.done = false; save(); renderTasks(); renderCalendar(); }
     closeBuddy();
   }
 
