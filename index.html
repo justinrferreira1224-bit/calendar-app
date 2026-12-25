@@ -863,7 +863,7 @@
   }
 
   // Workout days: Monday(1) - Friday(5). Move it off any other day, add it where missing.
-  const WORKOUT_DAYS = [1, 2, 3, 4, 5];
+  const WORKOUT_DAYS = [1, 2, 3, 4, 5, 6];
   for (let day = 0; day < 7; day++) {
     const onWorkoutDay = WORKOUT_DAYS.includes(day);
     const hasWorkout = state.routines[day].some(t => t.title === 'Workout');
@@ -2278,44 +2278,56 @@
 
   // ---- Workout session (tap-through walkthrough) ----
   const WORKOUT_PLANS = {
-    1: { // Monday
+    1: { // Monday — Full Body A
       stretch: ["Cat-Cow", "Cobra", "Doorway Chest", "Cross-Body Shoulder", "Child's Pose", "Hanging Stretch", "Standing Spine Twist"],
       exercises: [
-        { name: 'Regular curls', muscle: 'Biceps (long head)', sets: 4, reps: 10 },
-        { name: 'Goblet Squats', muscle: 'Legs (quads/glutes)', sets: 4, reps: 10 },
-        { name: 'Regular pushups', muscle: 'Chest (middle)', sets: 4, reps: 10 },
-        { name: 'Bent Over Rows', muscle: 'Back (lats)', sets: 4, reps: 10 },
-        { name: 'Front Raises', muscle: 'Shoulders (front delt)', sets: 4, reps: 10 },
-        { name: 'Overhead Tricep Extension', muscle: 'Triceps (long head)', sets: 4, reps: 10 },
-        { name: 'Sit ups', muscle: 'Core (upper abs)', sets: 4, reps: 10 },
+        { name: 'Incline chest press', muscle: 'Chest (upper)', sets: 4, reps: [8,8,10,12] },
+        { name: 'Underhand lat pulldown', muscle: 'Back (lats)', sets: 4, reps: [8,8,10,12] },
+        { name: 'Shoulder press', muscle: 'Shoulders', sets: 4, reps: [8,8,10,12] },
+        { name: 'Leg press', muscle: 'Legs (quads/glutes)', sets: 4, reps: [10,10,11,12] },
+        { name: 'Seated cable row', muscle: 'Back (mid)', sets: 4, reps: [8,8,10,12] },
+        { name: 'Cable lateral raise', muscle: 'Shoulders (side delt)', sets: 4, reps: [12,12,13,15] },
+        { name: 'Plank', muscle: 'Core', sets: 4, reps: ['30s','30s','45s','60s'] },
       ],
     },
     2: { cardio: { name: 'High Intensity Run', detail: '40 min intervals — sprint 1 min / walk 1 min', intervalSec: 60, totalSec: 40 * 60 },
       stretch: ["Quad", "Hamstring", "Calf", "Hip Flexor", "Glute (figure-4)", "Butterfly", "Standing Forward Fold"] },
-    3: { // Wednesday
+    3: { // Wednesday — Full Body B
       stretch: ["Cat-Cow", "Child's Pose", "Lat Stretch", "Seated Spinal Twist", "Lower Back Stretch", "Cobra", "Standing Forward Fold"],
       exercises: [
-        { name: 'Hammer curls', muscle: 'Biceps (brachialis)', sets: 4, reps: 10 },
-        { name: 'Romanian Deadlifts', muscle: 'Legs (hamstrings/glutes)', sets: 4, reps: 10 },
-        { name: 'Incline pushups', muscle: 'Chest (lower)', sets: 4, reps: 10 },
-        { name: 'Dumbbell Deadlifts', muscle: 'Back (lower back)', sets: 4, reps: 10 },
-        { name: 'Lateral Raises', muscle: 'Shoulders (side delt)', sets: 4, reps: 10 },
-        { name: 'Tricep Kickbacks', muscle: 'Triceps (lateral head)', sets: 4, reps: 10 },
-        { name: 'Leg raises', muscle: 'Core (lower abs)', sets: 4, reps: 10 },
+        { name: 'Flat dumbbell bench press', muscle: 'Chest (middle)', sets: 4, reps: [8,8,10,12] },
+        { name: 'Chest-supported row', muscle: 'Back (mid)', sets: 4, reps: [8,8,10,12] },
+        { name: 'Assisted pull-ups', muscle: 'Back (lats)', sets: 4, reps: [8,8,10,12] },
+        { name: 'Dumbbell lateral raises', muscle: 'Shoulders (side delt)', sets: 4, reps: [12,12,13,15] },
+        { name: 'Seated leg curl', muscle: 'Legs (hamstrings)', sets: 4, reps: [10,10,12,15] },
+        { name: 'Overhead cable triceps extension', muscle: 'Triceps (long head)', sets: 4, reps: [10,10,12,15] },
+        { name: 'Standing calf raises', muscle: 'Calves', sets: 4, reps: [10,10,12,15] },
       ],
     },
     4: { cardio: { name: 'Walk', detail: '40 min steady pace', totalSec: 40 * 60 },
       stretch: ["Quad", "Hamstring", "Calf", "Hip Flexor", "Glute (figure-4)", "Butterfly", "Standing Forward Fold"] },
-    5: { // Friday
+    5: { // Friday — Lower Body + Core
       stretch: ["Bicep", "Tricep", "Wrist/Forearm", "Cross-Body Shoulder", "Chest", "Overhead Reach", "Shoulder Rolls"],
       exercises: [
-        { name: 'Concentration curls', muscle: 'Biceps (short head)', sets: 4, reps: 10 },
-        { name: 'Lunges', muscle: 'Legs (quads, diff angle)', sets: 4, reps: 10 },
-        { name: 'Decline pushups', muscle: 'Chest (upper)', sets: 4, reps: 10 },
-        { name: 'Dumbbell Shrugs', muscle: 'Back (traps)', sets: 4, reps: 10 },
-        { name: 'Bent Over Rear Delt Flyes', muscle: 'Shoulders (rear delt)', sets: 4, reps: 10 },
-        { name: 'Skull Crushers', muscle: 'Triceps (medial head)', sets: 4, reps: 10 },
-        { name: 'Russian twists', muscle: 'Core (obliques)', sets: 4, reps: 10 },
+        { name: 'Squats', muscle: 'Legs (quads/glutes)', sets: 4, reps: [8,8,10,12] },
+        { name: 'Romanian deadlift', muscle: 'Legs (hamstrings/glutes)', sets: 4, reps: [8,8,10,12] },
+        { name: 'Hip thrust', muscle: 'Glutes', sets: 4, reps: [8,8,10,12] },
+        { name: 'Hip adduction machine', muscle: 'Legs (inner thigh)', sets: 4, reps: [12,12,13,15] },
+        { name: 'Seated calf raises', muscle: 'Calves', sets: 4, reps: [12,12,13,15] },
+        { name: 'Cable woodchoppers', muscle: 'Core (obliques)', sets: 4, reps: [12,12,13,15] },
+        { name: 'Hanging knee raises', muscle: 'Core (lower abs)', sets: 4, reps: [10,10,12,15] },
+      ],
+    },
+    6: { // Saturday — Upper Body
+      stretch: ["Bicep", "Tricep", "Wrist/Forearm", "Cross-Body Shoulder", "Chest", "Overhead Reach", "Shoulder Rolls"],
+      exercises: [
+        { name: 'Incline dumbbell press', muscle: 'Chest (upper)', sets: 4, reps: [8,8,10,12] },
+        { name: 'Wide-grip lat pulldown', muscle: 'Back (lats)', sets: 4, reps: [8,8,10,12] },
+        { name: 'Seated cable row', muscle: 'Back (mid)', sets: 4, reps: [8,8,10,12] },
+        { name: 'Machine lateral raises', muscle: 'Shoulders (side delt)', sets: 4, reps: [12,12,13,15] },
+        { name: 'Cross-body hammer curls', muscle: 'Biceps (brachialis)', sets: 4, reps: [10,10,11,12] },
+        { name: 'Machine chest fly', muscle: 'Chest', sets: 4, reps: [10,10,12,15] },
+        { name: 'Reverse cable curls', muscle: 'Forearms/biceps', sets: 4, reps: [12,12,13,15] },
       ],
     },
   };
@@ -2436,6 +2448,10 @@
     }
   }
 
+  function wsRepText(ex, i) {
+    const r = Array.isArray(ex.reps) ? ex.reps[i] : ex.reps;
+    return typeof r === 'string' ? r + ' hold' : r + ' reps';
+  }
   function wsRenderExercise() {
     const ex = ws.plan.exercises[ws.exerciseIndex];
     wsSetProgress(`Exercise ${ws.exerciseIndex + 1} of ${ws.plan.exercises.length}`);
@@ -2448,7 +2464,7 @@
       <div class="ws-kicker">${ex.muscle}</div>
       <div class="ws-title">${ex.name}</div>
       <div id="wsPhotoSlot">${wsPhotoSlot(ex.name)}</div>
-      <div class="ws-subtitle">Set ${ws.setIndex + 1} of ${ex.sets} &middot; ${ex.reps} reps</div>
+      <div class="ws-subtitle">Set ${ws.setIndex + 1} of ${ex.sets} &middot; ${wsRepText(ex, ws.setIndex)}</div>
       <div class="ws-set-row">${dots}</div>
       <button class="ws-btn ws-btn-primary" onclick="wsCompleteSet()">Complete Set</button>
     `;
@@ -3825,7 +3841,7 @@
       let body = `<div style="margin-bottom:10px;">• Duration: ${fmtDur(WORKOUT_DURATION_MIN)}</div><div style="font-weight:700;color:#fff;margin-bottom:4px;">Warm-up</div>${plan.stretch.map(s => `• ${s}`).join('<br>')}`;
       if (plan.exercises) {
         body += `<div style="font-weight:700;color:#fff;margin:12px 0 4px 0;">Exercises</div>` +
-          plan.exercises.map(ex => `• ${ex.name} — ${ex.sets}x${ex.reps} (${ex.muscle})`).join('<br>');
+          plan.exercises.map(ex => `• ${ex.name} — ${Array.isArray(ex.reps) ? ex.reps.join(' / ') : ex.sets + 'x' + ex.reps} (${ex.muscle})`).join('<br>');
       } else if (plan.cardio) {
         body += `<div style="font-weight:700;color:#fff;margin:12px 0 4px 0;">Cardio</div>• ${plan.cardio.name} — ${plan.cardio.detail}`;
       }
