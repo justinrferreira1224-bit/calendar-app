@@ -469,6 +469,7 @@
   .swipe-content.task-item-workout, .swipe-content.task-item-pickle { --edge: #1656d6; }
   .swipe-content.task-item-morning { --edge: #e0b400; }
   .swipe-content.task-item-monthly { --edge: #9aa0a6; }
+  .swipe-content.task-item-monthly.task-item-pickle { --edge: #1656d6; }
   .swipe-content.task-item-duo { --edge: #ff6a00; }
   .swipe-content.task-item-bible { --edge: #ffffff; }
   .swipe-content.task-item-buddy { --edge: #ec407a; }
@@ -3749,7 +3750,7 @@
     if (t.title === 'Bible Study' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-bible');
     if (t.title === 'Buddy Read' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-buddy');
     if (t.title === 'Charging' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-charging');
-    if ((!isRoutine && !passive && t.title === 'Pickleball') || (isRoutine && options.routineTemplate && t.title === 'Pickleball' && (routineDay === 0 || routineDay === 6))) item.classList.add('task-item-pickle');
+    if (t.title === 'Pickleball') item.classList.add('task-item-pickle');
     if (isRoutine && options.routineTemplate && t.title === 'Workout') {
       item.style.cursor = 'pointer';
       item.addEventListener('click', (e) => { e.stopPropagation(); startWorkoutScheduling(); });
