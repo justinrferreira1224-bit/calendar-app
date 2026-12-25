@@ -2373,39 +2373,47 @@
     const dk = ws.date, logged = (state.wkLog || {})[dk] || [];
     ws.done = {};
     if (plan.exercises) plan.exercises.forEach((e, i) => { if (logged.includes(e.name)) ws.done['e' + i] = true; });
-    if ((state.wkStretch || {})[dk]) ws.done.stretch = true;
+    const sl = (state.stretchLog || {})[dk] || [];
+    (plan.stretch || []).forEach((nm, i) => { if (sl.includes(nm) || (state.wkStretch || {})[dk]) ws.done['s' + i] = true; });
+    ws.side = (plan.stretch || []).every((nm, i) => ws.done['s' + i]) ? 'workout' : 'stretch';
     document.getElementById('workoutSession').classList.add('open');
     wsRenderGrid();
   }
 
   // ---- Workout grid (same look as the morning routine grid) ----
-  function wsSquares() {
-    const sq = [{ key: 'stretch', name: 'Stretch', sub: '15 min', sets: null }];
-    if (ws.plan.exercises) ws.plan.exercises.forEach((e, i) => sq.push({ key: 'e' + i, name: e.name, sub: e.sets + ' sets', idx: i }));
-    else if (ws.plan.cardio) { const c = ws.cardio || ws.plan.cardio; sq.push({ key: 'cardio', name: c.name, sub: Math.round(c.totalSec / 60) + ' min' }); }
+  function wsSquares(side) {
+    side = side || ws.side;
+    if (side === 'stretch') return (ws.plan.stretch || []).map((nm, i) => ({ key: 's' + i, name: nm, sub: Math.round(wsStretchDuration(i, ws.plan.stretch.length) / 60) + ' min', kind: 'stretch', idx: i }));
+    const sq = [];
+    if (ws.plan.exercises) ws.plan.exercises.forEach((e, i) => sq.push({ key: 'e' + i, name: e.name, sub: e.sets + ' sets', kind: 'ex', idx: i }));
+    else if (ws.plan.cardio) { const c = ws.cardio || ws.plan.cardio; sq.push({ key: 'cardio', name: c.name, sub: Math.round(c.totalSec / 60) + ' min', kind: 'cardio' }); }
     return sq;
   }
+  function wsSetSide(sd) { ws.side = sd; wsRenderGrid(); }
   function wsRenderGrid() {
     clearInterval(wsTimerHandle); wsTimerHandle = null;
-    const sq = wsSquares(), d = sq.filter(q => ws.done[q.key]).length, all = d === sq.length;
-    wsSetProgress(`${d} of ${sq.length} done`);
+    const st = wsSquares('stretch'), wk = wsSquares('workout');
+    const dS = st.filter(q => ws.done[q.key]).length, dW = wk.filter(q => ws.done[q.key]).length;
+    const sq = ws.side === 'stretch' ? st : wk, all = dS === st.length && dW === wk.length;
+    wsSetProgress(`${dS + dW} of ${st.length + wk.length} done`);
+    const tab = (sd, label, d, n) => { const on = ws.side === sd; return `<div onclick="wsSetSide('${sd}')" style="flex:1;text-align:center;padding:10px 0;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;border:1.5px solid ${on ? '#1656d6' : '#2f3236'};background:${on ? '#1656d6' : 'transparent'};color:${on ? '#fff' : '#9aa0a6'};">${label} ${d}/${n}</div>`; };
     const box = (q, i) => { const on = !!ws.done[q.key]; return `<div onclick="wsOpenSquare(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:10px 4px;border-radius:10px;cursor:pointer;border:1.5px solid ${on ? '#22b866' : '#1656d6'};background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);"><span class="ms-nm" style="font-weight:800;font-size:12px;line-height:1.15;white-space:nowrap;max-width:100%;">${q.name}</span>${on ? '<span style="font-weight:900;font-size:17px;letter-spacing:1px;color:#22b866;">DONE</span>' : ''}<span style="font-size:11px;font-weight:600;opacity:.7;">${q.sub}</span></div>`; };
     const pad = Array.from({ length: Math.max(0, 9 - sq.length) }, () => '<div style="aspect-ratio:1/1;border:1.5px dashed #2f3236;border-radius:10px;"></div>').join('');
     document.getElementById('wsBody').innerHTML = `
-      <div class="ws-kicker">Workout</div>
+      <div style="display:flex;gap:10px;width:100%;max-width:420px;margin:0 auto;">${tab('stretch', 'Stretch', dS, st.length)}${tab('workout', 'Workout', dW, wk.length)}</div>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:420px;margin:18px auto 22px;">${sq.map(box).join('')}${sq.length < 9 && sq.length > 3 ? pad : ''}</div>
       <button class="ws-btn ws-btn-primary" onclick="wsGridFinish()">${all ? 'Finish workout' : 'Save &amp; close'}</button>`;
     document.querySelectorAll('#wsBody .ms-nm').forEach(el => { const w = el.parentElement.clientWidth - 12; let f = parseFloat(el.style.fontSize) || 12; while (el.scrollWidth > w && f > 7) { f -= 0.5; el.style.fontSize = f + 'px'; } });
   }
   function wsOpenSquare(i) {
     const q = wsSquares()[i]; if (!q) return;
-    if (q.key === 'stretch') { ws.phase = 'stretch'; wsRenderStretch(); }
-    else if (q.key === 'cardio') { ws.phase = 'cardio'; wsRenderCardio(); }
+    if (q.kind === 'stretch') { ws.phase = 'stretch'; ws.single = true; ws.stretchIndex = q.idx; wsRenderStretchStep(); }
+    else if (q.kind === 'cardio') { ws.phase = 'cardio'; wsRenderCardio(); }
     else { ws.phase = 'exercise'; ws.exerciseIndex = q.idx; ws.setIndex = 0; wsRenderExercise(); }
   }
   function wsGridFinish() {
     const sq = wsSquares();
-    if (sq.every(q => ws.done[q.key])) wsFinishSession(); else { exitWorkoutSession(); renderTasks(); renderCalendar(); }
+    if (wsSquares('stretch').concat(wsSquares('workout')).every(q => ws.done[q.key])) wsFinishSession(); else { exitWorkoutSession(); renderTasks(); renderCalendar(); }
   }
   function wsCardioDone() { clearInterval(wsTimerHandle); ws.done.cardio = true; wsRenderGrid(); }
 
@@ -2474,10 +2482,17 @@
 
   function wsSkipStretch() {
     clearInterval(wsTimerHandle);
+    if (ws.single) { wsRenderGrid(); return; }
     wsAdvanceStretch();
   }
 
   function wsAdvanceStretch() {
+    if (ws.single) {
+      ws.done['s' + ws.stretchIndex] = true;
+      try { const dk = ws.date || selectedDate; if (ws.plan.stretch.every((nm, i) => ws.done['s' + i])) { state.wkStretch = state.wkStretch || {}; state.wkStretch[dk] = true; save(); } } catch (e) {}
+      if (ws.plan.stretch.every((nm, i) => ws.done['s' + i])) ws.side = 'workout';
+      wsRenderGrid(); return;
+    }
     ws.stretchIndex++;
     if (ws.stretchIndex >= ws.plan.stretch.length) {
       wsFinishStretch();
