@@ -1816,7 +1816,7 @@
       box.innerHTML = '<div style="opacity:.6;font-size:13px;text-align:center;padding:50px 0;">' + (seen ? 'No shows watched yet.' : 'Nothing to watch yet. Tap + to add a show.') + '</div>';
     } else {
       box.innerHTML = keys.map(k => `<div class="mv-group" id="tvg-${k === '#' ? 'num' : k}"><div class="mv-sec">${k}</div>` + groups[k].map(m => {
-        const sub = [m.category, (!seen && m.seasonNow) ? 'On season ' + m.seasonNow + (m.seasons ? ' of ' + m.seasons : '') : (m.seasons ? m.seasons + (m.seasons === 1 ? ' season' : ' seasons') : '')].filter(Boolean).map(todoEsc).join(' · ');
+        const sub = [m.category, (m.seasons ? m.seasons + (m.seasons === 1 ? ' season' : ' seasons') : '')].filter(Boolean).map(todoEsc).join(' · ');
         return `<div class="mv-row" onclick="openTvDetail('${m.id}')"><div><div class="mv-title">${todoEsc(m.title)}</div>${sub ? `<div class="mv-sub">${sub}</div>` : ''}</div>${seen && m.score != null ? `<div class="mv-score">${m.score}</div>` : ''}${m.newCount ? '<div style="background:#ff3b30;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;letter-spacing:.5px;">NEW</div>' : ''}</div>`;
       }).join('') + '</div>').join('');
     }
@@ -1863,20 +1863,16 @@
       const nums = [...new Set(eps.map(e => e.s))].sort((a, b) => a - b);
       seasonsHtml = `<div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">Seasons${showAvg != null ? ' &mdash; show average ' + showAvg : ''}</div>` + '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;">' + nums.map(n => {
         const se = eps.filter(e => e.s === n), ranked = se.filter(e => e.score != null), av = tvSeasonAvg(m, n);
-        const on = String(m.seasonNow) === String(n), done = ranked.length === se.length && se.length > 0;
+        const on = false, done = ranked.length === se.length && se.length > 0;
         const edge = on ? '#e0b400' : (done ? '#22b866' : '#2f3236');
         return `<div onclick="openTvSeason(${n})" style="background:linear-gradient(180deg,#1f2124 0%,#141517 100%);border:2px solid ${edge};border-radius:12px;padding:8px 0;text-align:center;cursor:pointer;"><div style="font-size:17px;font-weight:800;">${n}</div><div style="font-size:12px;font-weight:700;color:${av != null ? '#4caf50' : '#666'};">${av != null ? av : '&ndash;'}</div></div>`;
       }).join('') + '</div>';
     }
-    document.getElementById('tvDetailBody').innerHTML = meta + seasonsHtml + (m.watched ? '' : `
-      <div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">Season you're on</div>
-      <input class="sheet-input" id="tvSeasonNow" type="number" inputmode="numeric" min="0" placeholder="e.g. 2" value="${m.seasonNow || ''}" oninput="tvSeasonTyped(this.value)">`) + `
-      <div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">${m.watched ? 'Your score (1-100)' : 'Score it once you watch it (1-100)'}</div>
-      <input class="sheet-input" id="tvScore" type="number" inputmode="numeric" min="1" max="100" placeholder="${eps.length && tvShowAvg(m) != null ? 'avg ' + tvShowAvg(m) : '1-100'}" value="${m.score != null ? m.score : ''}">
+    document.getElementById('tvDetailBody').innerHTML = meta + seasonsHtml + `
       <div class="sheet-actions">
         <button class="btn btn-secondary" onclick="deleteTv()">delete</button>
         <button class="btn btn-secondary" onclick="closeTvDetail()">close</button>
-        <button class="btn btn-primary" onclick="saveTvScore()">${m.watched ? 'save score' : 'watched'}</button>
+        <button class="btn btn-primary" onclick="saveTvScore()">${m.watched ? 'back to watch' : 'watched'}</button>
       </div>`;
     document.getElementById('tvDetailBackdrop').classList.add('open');
   }
@@ -1938,13 +1934,6 @@
     const m = tvList().find(x => x.id === tvOpenId); if (!m || !m.episodes[idx]) return;
     const n = Math.round(Number(v));
     m.episodes[idx].score = (n >= 1 && n <= 100) ? n : null;
-    const rk = m.episodes.filter(e => e.score != null);
-    if (rk.length) {
-      let cur = Math.max(...rk.map(e => e.s));
-      const inCur = m.episodes.filter(e => e.s === cur);
-      if (inCur.every(e => e.score != null) && m.episodes.some(e => e.s > cur)) cur = Math.min(...m.episodes.filter(e => e.s > cur).map(e => e.s));
-      m.seasonNow = String(cur);
-    }
     save(); tvEpAvgUi();
   }
   function closeTvSeason() { document.getElementById('tvEpScreen').classList.remove('open'); openTvDetail(tvOpenId); renderTvs(); }
@@ -1956,10 +1945,9 @@
   function closeTvDetail() { document.getElementById('tvDetailBackdrop').classList.remove('open'); }
   function saveTvScore() {
     const m = tvList().find(x => x.id === tvOpenId);
-    const v = Math.round(Number(document.getElementById('tvScore').value));
     if (!m) return;
-    if (!(v >= 1 && v <= 100)) { document.getElementById('tvScore').focus(); return; }
-    m.score = v; m.watched = true;
+    if (m.watched) { m.watched = false; }
+    else { m.watched = true; const av = tvShowAvg(m); if (av != null) m.score = av; }
     save(); closeTvDetail(); renderTvs();
   }
   function deleteTv() {
