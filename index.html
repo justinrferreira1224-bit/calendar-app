@@ -1869,8 +1869,8 @@
       const nums = [...new Set(eps.map(e => e.s))].sort((a, b) => a - b);
       seasonsHtml = `<div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">Seasons${showAvg != null ? ' &mdash; show average ' + showAvg : ''}</div>` + '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;">' + nums.map(n => {
         const se = eps.filter(e => e.s === n), ranked = se.filter(e => e.score != null), av = tvSeasonAvg(m, n);
-        const on = false, done = ranked.length === se.length && se.length > 0;
-        const edge = on ? '#e0b400' : (done ? '#22b866' : '#2f3236');
+        const done = ranked.length === se.length && se.length > 0;
+        const edge = done ? '#22b866' : (ranked.length ? '#e0b400' : '#e53935'); // green done, yellow in progress, red not started
         return `<div onclick="openTvSeason(${n})" style="background:linear-gradient(180deg,#1f2124 0%,#141517 100%);border:2px solid ${edge};border-radius:12px;padding:8px 0;text-align:center;cursor:pointer;"><div style="font-size:17px;font-weight:800;">${n}</div><div style="font-size:12px;font-weight:700;color:${av != null ? '#4caf50' : '#666'};">${av != null ? av : '&ndash;'}</div></div>`;
       }).join('') + '</div>';
     }
