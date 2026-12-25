@@ -1562,17 +1562,29 @@
       });
     });
 
+    let stretchScheduled = 0, stretchDone = 0;
+    weekDates.forEach(dateStr => {
+      if (dateStr > todayStr) return;
+      const plan = WORKOUT_PLANS[new Date(dateStr + 'T00:00').getDay()];
+      if (!plan || !plan.stretch || !(state.tasks[dateStr] || []).some(t => t.title === 'Workout')) return;
+      const n = plan.stretch.length, logged = ((state.stretchLog || {})[dateStr] || []).length;
+      stretchScheduled += n; stretchDone += (state.wkStretch || {})[dateStr] ? n : Math.min(n, logged);
+    });
     const wkPct = workoutScheduled ? Math.round((workoutDone / workoutScheduled) * 100) : 0, wkC = 2 * Math.PI * 25;
-    const ringBox = `<div style="flex:0 0 96px;width:96px;height:96px;box-sizing:border-box;border:1.5px solid #1656d6;border-radius:12px;background:linear-gradient(180deg,#1f2124 0%,#141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 10px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">
-      <div style="font-size:11px;font-weight:700;color:#fff;opacity:.9;">Workouts</div>
+    const ringTile = (label, done, total, color) => {
+      const pc = total ? Math.round((done / total) * 100) : 0, C = 2 * Math.PI * 25;
+      return `<div style="flex:0 0 96px;width:96px;height:96px;box-sizing:border-box;border:1.5px solid ${color};border-radius:12px;background:linear-gradient(180deg,#1f2124 0%,#141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 10px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">
+      <div style="font-size:11px;font-weight:700;color:#fff;opacity:.9;">${label}</div>
       <div style="position:relative;width:62px;height:62px;">
-        <svg viewBox="0 0 62 62" width="62" height="62" style="transform:rotate(-90deg);"><circle cx="31" cy="31" r="25" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><circle cx="31" cy="31" r="25" fill="none" stroke="#1656d6" stroke-width="6" stroke-linecap="round" stroke-dasharray="${wkC.toFixed(1)}" stroke-dashoffset="${(wkC * (1 - wkPct / 100)).toFixed(1)}"/></svg>
-        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;">${workoutScheduled ? workoutDone + '/' + workoutScheduled : '&ndash;'}</div>
+        <svg viewBox="0 0 62 62" width="62" height="62" style="transform:rotate(-90deg);"><circle cx="31" cy="31" r="25" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><circle cx="31" cy="31" r="25" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pc / 100)).toFixed(1)}"/></svg>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;">${total ? done + '/' + total : '&ndash;'}</div>
       </div>
     </div>`;
+    };
+    const ringBox = ringTile('Workouts', workoutDone, workoutScheduled, '#1656d6') + ringTile('Stretch', stretchDone, stretchScheduled, '#e0b400');
     let html = `<div class="task-header" style="margin:0 0 8px 0;"><h2>Money Made</h2></div>`;
     if (!completedShifts) {
-      html += `<div style="display:flex;gap:8px;align-items:flex-start;">${ringBox}<div class="empty-state" style="margin:0;flex:1;align-self:center;">No shifts completed yet this week.</div></div>`;
+      html += `<div style="display:flex;gap:8px;align-items:flex-start;">${ringBox}<div class="empty-state" style="margin:0;flex:1;align-self:center;font-size:12px;">No shifts yet this week.</div></div>`;
     } else {
       // Weekly Mood (computed first so it can sit flush under the first job tile)
       const allRatings = [];
@@ -2453,7 +2465,7 @@
     `;
     wsStartCountdown(dur,
       () => { const el = document.getElementById('wsClock'); if (el) el.textContent = wsFmtClock(ws.secondsLeft); },
-      () => wsAdvanceStretch()
+      () => { try { const nm = ws.plan.stretch[ws.stretchIndex], d = ws.date || selectedDate; state.stretchLog = state.stretchLog || {}; const a = (state.stretchLog[d] = state.stretchLog[d] || []); if (!a.includes(nm)) { a.push(nm); save(); } } catch (e) {} wsAdvanceStretch(); }
     );
   }
 
@@ -2474,7 +2486,7 @@
   function wsFinishStretch() {
     clearInterval(wsTimerHandle);
     ws.done.stretch = true;
-    try { state.wkStretch = state.wkStretch || {}; state.wkStretch[ws.date || selectedDate] = true; save(); } catch (e) {}
+    try { const dk = ws.date || selectedDate; if (((state.stretchLog || {})[dk] || []).length >= ws.plan.stretch.length) { state.wkStretch = state.wkStretch || {}; state.wkStretch[dk] = true; save(); } } catch (e) {}
     wsRenderGrid();
   }
 
