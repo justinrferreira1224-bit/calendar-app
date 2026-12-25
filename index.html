@@ -3137,7 +3137,7 @@
     try { save(); } catch (e) {}
   }
   state.monthlyObjs = state.monthlyObjs.filter(o => !/house\s*hold/i.test(o.name || ''));
-  ['Shop for Chapo', 'Chapo bath', 'Car wash'].forEach(n => { if (!state.monthlyObjs.some(o => (o.name || '').toLowerCase() === n.toLowerCase())) state.monthlyObjs.push({ id: uid(), name: n }); });
+  ['Shop for Chapo', 'Chapo bath', 'Car wash', 'Home shopping'].forEach(n => { if (!state.monthlyObjs.some(o => (o.name || '').toLowerCase() === n.toLowerCase())) state.monthlyObjs.push({ id: uid(), name: n }); });
   state.monthlyObjs = state.monthlyObjs.filter(o => !['meal prep', 'grocery shop', 'clean house'].includes((o.name || '').toLowerCase())); // these are weekly routines now (Mon: grocery shop + meal prep, Fri: clean house)
   try { save(); } catch (e) {}
   state.monthlyDone = state.monthlyDone || {};
