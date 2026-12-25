@@ -1745,7 +1745,37 @@
   const tvList = () => (state.tvShows = Array.isArray(state.tvShows) ? state.tvShows : []);
   let tvTab = 'watch';
   let tvOpenId = null;
-  function openTvScreen() { tvTab = 'watch'; document.getElementById('tvScreen').classList.add('open'); renderTvs(); }
+  // ---- auto-check TVmaze for new episodes (runs when the app opens, at most every 6 hrs per show) ----
+  async function tvCheckNew(force) {
+    const list = tvList(); let changed = false;
+    for (const m of list) {
+      if (!m.episodes || !m.episodes.length) continue;
+      if (!force && m.lastCheck && Date.now() - m.lastCheck < 6 * 3600 * 1000) continue;
+      try {
+        if (!m.tvmazeId) {
+          const r0 = await fetch('https://api.tvmaze.com/search/shows?q=' + encodeURIComponent(m.title));
+          if (!r0.ok) continue;
+          const hit = (await r0.json()).map(x => x.show).find(sh => sh.name.toLowerCase() === m.title.trim().toLowerCase());
+          if (!hit) { m.lastCheck = Date.now(); changed = true; continue; }
+          m.tvmazeId = hit.id;
+        }
+        const r = await fetch('https://api.tvmaze.com/shows/' + m.tvmazeId + '/episodes');
+        if (!r.ok) continue;
+        const have = new Set(m.episodes.map(e => e.s + '-' + e.n));
+        const fresh = (await r.json()).filter(e => e.number != null && !have.has(e.season + '-' + e.number));
+        fresh.forEach(e => m.episodes.push({ s: e.season, n: e.number, name: e.name || ('Episode ' + e.number), score: null }));
+        if (fresh.length) {
+          m.episodes.sort((a, b) => a.s - b.s || a.n - b.n);
+          m.seasons = m.episodes.reduce((mx, e) => Math.max(mx, e.s), 0);
+          m.newCount = (m.newCount || 0) + fresh.length;
+        }
+        m.lastCheck = Date.now(); changed = true;
+      } catch (e) { /* offline, try next time */ }
+    }
+    if (changed) { save(); try { renderTvs(); } catch (e) {} }
+  }
+  setTimeout(() => { tvCheckNew(); }, 4000);
+  function openTvScreen() { tvTab = 'watch'; tvCheckNew(); document.getElementById('tvScreen').classList.add('open'); renderTvs(); }
   function closeTvScreen() { document.getElementById('tvScreen').classList.remove('open'); }
   function setTvTab(t) { tvTab = t; renderTvs(); document.getElementById('tvList').scrollTop = 0; }
   function renderTvs() {
@@ -1766,7 +1796,7 @@
     } else {
       box.innerHTML = keys.map(k => `<div class="mv-group" id="tvg-${k === '#' ? 'num' : k}"><div class="mv-sec">${k}</div>` + groups[k].map(m => {
         const sub = [m.category, (!seen && m.seasonNow) ? 'On season ' + m.seasonNow + (m.seasons ? ' of ' + m.seasons : '') : (m.seasons ? m.seasons + (m.seasons === 1 ? ' season' : ' seasons') : '')].filter(Boolean).map(todoEsc).join(' · ');
-        return `<div class="mv-row" onclick="openTvDetail('${m.id}')"><div><div class="mv-title">${todoEsc(m.title)}</div>${sub ? `<div class="mv-sub">${sub}</div>` : ''}</div>${seen && m.score != null ? `<div class="mv-score">${m.score}</div>` : ''}</div>`;
+        return `<div class="mv-row" onclick="openTvDetail('${m.id}')"><div><div class="mv-title">${todoEsc(m.title)}</div>${sub ? `<div class="mv-sub">${sub}</div>` : ''}</div>${seen && m.score != null ? `<div class="mv-score">${m.score}</div>` : ''}${m.newCount ? '<div style="background:#ff3b30;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;letter-spacing:.5px;">NEW</div>' : ''}</div>`;
       }).join('') + '</div>').join('');
     }
     // A-Z scrubber like Apple Contacts
@@ -1802,6 +1832,7 @@
     const m = tvList().find(x => x.id === id);
     if (!m) return;
     tvOpenId = id;
+    if (m.newCount) { m.newCount = 0; save(); renderTvs(); }
     document.getElementById('tvDetailTitle').textContent = m.title;
     const meta = [['Category', m.category], ['Seasons', m.seasons]].filter(r => r[1]).map(r => `<div style="font-size:13px;color:#ccc;line-height:1.8;"><span style="color:#888;">${r[0]}:</span> ${todoEsc(r[1])}</div>`).join('');
     const eps = m.episodes || [];
@@ -1860,7 +1891,7 @@
       if (!r.ok) throw new Error('bad');
       const eps = (await r.json()).filter(e => e.number != null).map(e => ({ s: e.season, n: e.number, name: e.name || ('Episode ' + e.number), score: null }));
       const seasons = eps.reduce((mx, e) => Math.max(mx, e.s), 0);
-      tvList().push({ id: uid(), title: sh.name, category: (sh.genres || [])[0] || '', seasons: seasons || null, episodes: eps, watched: false, score: null });
+      tvList().push({ id: uid(), tvmazeId: sh.id, title: sh.name, category: (sh.genres || [])[0] || '', seasons: seasons || null, episodes: eps, watched: false, score: null });
       save(); closeTvAdd(); renderTvs();
     } catch (e) {
       box.innerHTML = '<div style="color:#ff5252;font-size:13px;padding:8px 0;">Could not load the episodes. Try again in a bit.</div>';
