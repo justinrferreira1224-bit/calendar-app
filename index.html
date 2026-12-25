@@ -1886,6 +1886,13 @@
     const m = tvList().find(x => x.id === tvOpenId); if (!m || !m.episodes[idx]) return;
     const n = Math.round(Number(v));
     m.episodes[idx].score = (n >= 1 && n <= 100) ? n : null;
+    const rk = m.episodes.filter(e => e.score != null);
+    if (rk.length) {
+      let cur = Math.max(...rk.map(e => e.s));
+      const inCur = m.episodes.filter(e => e.s === cur);
+      if (inCur.every(e => e.score != null) && m.episodes.some(e => e.s > cur)) cur = Math.min(...m.episodes.filter(e => e.s > cur).map(e => e.s));
+      m.seasonNow = String(cur);
+    }
     save(); tvEpAvgUi();
   }
   function closeTvSeason() { document.getElementById('tvEpScreen').classList.remove('open'); openTvDetail(tvOpenId); renderTvs(); }
