@@ -1553,9 +1553,17 @@
       });
     });
 
+    const wkPct = workoutScheduled ? Math.round((workoutDone / workoutScheduled) * 100) : 0, wkC = 2 * Math.PI * 25;
+    const ringBox = `<div style="flex:0 0 96px;width:96px;height:96px;box-sizing:border-box;border:1.5px solid #1656d6;border-radius:12px;background:linear-gradient(180deg,#1f2124 0%,#141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 10px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;">
+      <div style="font-size:11px;font-weight:700;color:#fff;opacity:.9;">Workouts</div>
+      <div style="position:relative;width:62px;height:62px;">
+        <svg viewBox="0 0 62 62" width="62" height="62" style="transform:rotate(-90deg);"><circle cx="31" cy="31" r="25" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="6"/><circle cx="31" cy="31" r="25" fill="none" stroke="#1656d6" stroke-width="6" stroke-linecap="round" stroke-dasharray="${wkC.toFixed(1)}" stroke-dashoffset="${(wkC * (1 - wkPct / 100)).toFixed(1)}"/></svg>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;">${workoutScheduled ? workoutDone + '/' + workoutScheduled : '&ndash;'}</div>
+      </div>
+    </div>`;
     let html = `<div class="task-header" style="margin:0 0 8px 0;"><h2>Money Made</h2></div>`;
     if (!completedShifts) {
-      html += `<div class="empty-state" style="margin:4px 0 0 0;">No shifts completed yet this week.</div>`;
+      html += `<div style="display:flex;gap:8px;align-items:flex-start;">${ringBox}<div class="empty-state" style="margin:0;flex:1;align-self:center;">No shifts completed yet this week.</div></div>`;
     } else {
       // Weekly Mood (computed first so it can sit flush under the first job tile)
       const allRatings = [];
@@ -1585,7 +1593,7 @@
           </div>${firstJob ? moodHtml : ''}</div>`;
         firstJob = false;
       });
-      html += '</div>';
+      html += ringBox + '</div>';
     }
 
     // ---- Income: pasted weekly paycheck (actual) + projected. Money in = green.
@@ -1622,16 +1630,6 @@
           <div style="color:#4caf50;font-size:28px;font-weight:800;">$${Math.round(projNet).toLocaleString()}</div>
           
         </div>
-        ${(() => {
-          const pct = workoutScheduled ? Math.round((workoutDone / workoutScheduled) * 100) : 0, C = 2 * Math.PI * 30;
-          return `<div style="${boxS}border-color:#1656d6;">
-            <div style="font-size:12px;font-weight:700;color:#fff;opacity:.8;text-align:center;">Workouts completed</div>
-            <div style="position:relative;width:76px;height:76px;margin-top:4px;">
-              <svg viewBox="0 0 76 76" width="76" height="76" style="transform:rotate(-90deg);"><circle cx="38" cy="38" r="30" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/><circle cx="38" cy="38" r="30" fill="none" stroke="#1656d6" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}"/></svg>
-              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="font-size:17px;font-weight:800;color:#fff;line-height:1;">${workoutScheduled ? workoutDone + '/' + workoutScheduled : '&ndash;'}</div></div>
-            </div>
-          </div>`;
-        })()}
       </div>`;
 
     {
