@@ -789,6 +789,48 @@
   </div>
 </div>
 
+<div class="mv-screen" id="tvScreen">
+  <div class="mv-top">
+    <span class="mv-icon" onclick="closeTvScreen()">&larr;</span>
+    <h2>TV Show Report</h2>
+    <span class="mv-icon" id="tvAddBtn" onclick="openTvAdd()" style="text-align:right;">+</span>
+  </div>
+  <div class="mv-tabs">
+    <div class="mv-tab on" id="tvTabWatch" onclick="setTvTab('watch')">To Watch</div>
+    <div class="mv-tab" id="tvTabSeen" onclick="setTvTab('seen')">Watched</div>
+  </div>
+  <div class="mv-list" id="tvList"></div>
+  <div class="mv-index" id="tvIndex"></div>
+</div>
+
+<div class="mv-screen" id="tvAddScreen" style="z-index:26;">
+  <div class="mv-top">
+    <span class="mv-icon" onclick="closeTvAdd()">&larr;</span>
+    <h2>Add a show</h2>
+    <span style="width:36px;"></span>
+  </div>
+  <div class="mv-form">
+    <label>Show name</label>
+    <input class="sheet-input" id="tvName" placeholder="Show name" autocomplete="off">
+    <label>Category</label>
+    <input class="sheet-input" id="tvCat" list="tvCatList" placeholder="Category (Action, Comedy, Horror...)" autocomplete="off">
+    <datalist id="tvCatList"><option value="Action"><option value="Animation"><option value="Comedy"><option value="Crime"><option value="Documentary"><option value="Drama"><option value="Fantasy"><option value="Horror"><option value="Mystery"><option value="Romance"><option value="Sci-Fi"><option value="Thriller"></datalist>
+    <label>Seasons</label>
+    <input class="sheet-input" id="tvSeasons" type="number" inputmode="numeric" placeholder="e.g. 4">
+    <div class="sheet-actions" style="margin-top:18px;">
+      <button class="btn btn-secondary" onclick="closeTvAdd()">cancel</button>
+      <button class="btn btn-primary" onclick="saveTv()">save</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="tvDetailBackdrop">
+  <div class="sheet">
+    <h3 id="tvDetailTitle"></h3>
+    <div id="tvDetailBody"></div>
+  </div>
+</div>
+
 <script>
   let state = JSON.parse(localStorage.getItem('cal_state') || '{}');
   state.tasks = state.tasks || {};   // { 'YYYY-MM-DD': [ {id,title,time,dur,done} ] }
@@ -1586,10 +1628,13 @@
         </div>`;
     }
 
-    html += `
-      <div class="hour-block" onclick="openMovieScreen()" style="cursor:pointer;margin-top:12px;background:linear-gradient(180deg,#1f2124 0%,#141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 10px rgba(0,0,0,.55);border:1.5px solid #9aa0a6;padding:8px 12px;height:48px;box-sizing:border-box;display:flex;align-items:center;">
-        <div style="font-weight:700;font-size:13px;color:#fff;">Movie Report</div>
-      </div>`;
+    {
+      const mvLeft = (Array.isArray(state.movies) ? state.movies : []).filter(m => !m.watched).length;
+      const tvLeft = (Array.isArray(state.tvShows) ? state.tvShows : []).filter(m => !m.watched).length;
+      const mTile = (icon, name, n, fn) => `<div onclick="${fn}()" style="flex:1 1 0;min-width:0;height:112px;box-sizing:border-box;cursor:pointer;border:1.5px solid #9aa0a6;border-radius:10px;background:linear-gradient(180deg,#1f2124 0%,#141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 10px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><div style="font-size:30px;line-height:1;">${icon}</div><div style="font-size:14px;font-weight:800;">${name}</div><div style="font-size:11px;font-weight:600;opacity:.65;">${n} to watch</div></div>`;
+      html += `<div class="task-header" style="margin:18px 0 8px 0;"><h2>Watchlist</h2></div>
+        <div style="display:flex;gap:12px;">${mTile('&#127916;', 'Movie Report', mvLeft, 'openMovieScreen')}${mTile('&#128250;', 'TV Show Report', tvLeft, 'openTvScreen')}</div>`;
+    }
 
     document.getElementById('reportBody').innerHTML = html;
     refreshDeposits(ymKey).then(changed => { if (changed && document.getElementById('view-report').classList.contains('active') && reportMonthKey() === ymKey) renderReport(); });
@@ -1681,6 +1726,93 @@
   function deleteMovie() {
     state.movies = movieList().filter(x => x.id !== movieOpenId);
     save(); closeMovieDetail(); renderMovies();
+  }
+
+  // ---- TV Show Report: shows to watch / watched, alphabetical with a contacts-style A-Z index ----
+  const tvList = () => (state.tvShows = Array.isArray(state.tvShows) ? state.tvShows : []);
+  let tvTab = 'watch';
+  let tvOpenId = null;
+  function openTvScreen() { tvTab = 'watch'; document.getElementById('tvScreen').classList.add('open'); renderTvs(); }
+  function closeTvScreen() { document.getElementById('tvScreen').classList.remove('open'); }
+  function setTvTab(t) { tvTab = t; renderTvs(); document.getElementById('tvList').scrollTop = 0; }
+  function renderTvs() {
+    const all = tvList();
+    const seen = tvTab === 'seen';
+    document.getElementById('tvTabWatch').className = 'mv-tab' + (!seen ? ' on' : '');
+    document.getElementById('tvTabSeen').className = 'mv-tab' + (seen ? ' on' : '');
+    document.getElementById('tvTabWatch').textContent = 'To Watch (' + all.filter(m => !m.watched).length + ')';
+    document.getElementById('tvTabSeen').textContent = 'Watched (' + all.filter(m => m.watched).length + ')';
+    document.getElementById('tvAddBtn').style.visibility = seen ? 'hidden' : 'visible'; // add only lives in To Watch
+    const list = all.filter(m => !!m.watched === seen).sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
+    const box = document.getElementById('tvList');
+    const groups = {};
+    list.forEach(m => { const c = (m.title.trim()[0] || '#').toUpperCase(); const k = /[A-Z]/.test(c) ? c : '#'; (groups[k] = groups[k] || []).push(m); });
+    const keys = Object.keys(groups).sort((a, b) => a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b));
+    if (!list.length) {
+      box.innerHTML = '<div style="opacity:.6;font-size:13px;text-align:center;padding:50px 0;">' + (seen ? 'No shows watched yet.' : 'Nothing to watch yet. Tap + to add a show.') + '</div>';
+    } else {
+      box.innerHTML = keys.map(k => `<div class="mv-group" id="tvg-${k === '#' ? 'num' : k}"><div class="mv-sec">${k}</div>` + groups[k].map(m => {
+        const sub = [m.category, m.seasons ? m.seasons + (m.seasons === 1 ? ' season' : ' seasons') : ''].filter(Boolean).map(todoEsc).join(' · ');
+        return `<div class="mv-row" onclick="openTvDetail('${m.id}')"><div><div class="mv-title">${todoEsc(m.title)}</div>${sub ? `<div class="mv-sub">${sub}</div>` : ''}</div>${seen && m.score != null ? `<div class="mv-score">${m.score}</div>` : ''}</div>`;
+      }).join('') + '</div>').join('');
+    }
+    // A-Z scrubber like Apple Contacts
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('');
+    const idx = document.getElementById('tvIndex');
+    idx.innerHTML = letters.map(l => `<div data-l="${l}">${l}</div>`).join('');
+    idx.style.display = list.length ? 'flex' : 'none';
+    const jump = clientY => {
+      const r = idx.getBoundingClientRect();
+      let i = Math.max(0, Math.min(letters.length - 1, Math.floor((clientY - r.top) / r.height * letters.length)));
+      for (let j = i; j < letters.length; j++) {
+        const g = document.getElementById('tvg-' + (letters[j] === '#' ? 'num' : letters[j]));
+        if (g) { box.scrollTop = g.offsetTop; return; }
+      }
+      box.scrollTop = box.scrollHeight;
+    };
+    idx.ontouchstart = idx.ontouchmove = e => { e.preventDefault(); jump(e.touches[0].clientY); };
+    idx.onclick = e => jump(e.clientY);
+  }
+  function openTvAdd() {
+    ['tvName', 'tvCat', 'tvSeasons'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('tvAddScreen').classList.add('open');
+    setTimeout(() => document.getElementById('tvName').focus(), 50);
+  }
+  function closeTvAdd() { document.getElementById('tvAddScreen').classList.remove('open'); }
+  function saveTv() {
+    const title = document.getElementById('tvName').value.trim();
+    if (!title) { document.getElementById('tvName').focus(); return; }
+    tvList().push({ id: uid(), title, category: document.getElementById('tvCat').value.trim(), seasons: Number(document.getElementById('tvSeasons').value) || null, watched: false, score: null });
+    save(); closeTvAdd(); renderTvs();
+  }
+  function openTvDetail(id) {
+    const m = tvList().find(x => x.id === id);
+    if (!m) return;
+    tvOpenId = id;
+    document.getElementById('tvDetailTitle').textContent = m.title;
+    const meta = [['Category', m.category], ['Seasons', m.seasons]].filter(r => r[1]).map(r => `<div style="font-size:13px;color:#ccc;line-height:1.8;"><span style="color:#888;">${r[0]}:</span> ${todoEsc(r[1])}</div>`).join('');
+    document.getElementById('tvDetailBody').innerHTML = meta + `
+      <div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">${m.watched ? 'Your score (1-100)' : 'Score it once you watch it (1-100)'}</div>
+      <input class="sheet-input" id="tvScore" type="number" inputmode="numeric" min="1" max="100" placeholder="1-100" value="${m.score != null ? m.score : ''}">
+      <div class="sheet-actions">
+        <button class="btn btn-secondary" onclick="deleteTv()">delete</button>
+        <button class="btn btn-secondary" onclick="closeTvDetail()">close</button>
+        <button class="btn btn-primary" onclick="saveTvScore()">${m.watched ? 'save score' : 'watched'}</button>
+      </div>`;
+    document.getElementById('tvDetailBackdrop').classList.add('open');
+  }
+  function closeTvDetail() { document.getElementById('tvDetailBackdrop').classList.remove('open'); }
+  function saveTvScore() {
+    const m = tvList().find(x => x.id === tvOpenId);
+    const v = Math.round(Number(document.getElementById('tvScore').value));
+    if (!m) return;
+    if (!(v >= 1 && v <= 100)) { document.getElementById('tvScore').focus(); return; }
+    m.score = v; m.watched = true;
+    save(); closeTvDetail(); renderTvs();
+  }
+  function deleteTv() {
+    state.tvShows = tvList().filter(x => x.id !== tvOpenId);
+    save(); closeTvDetail(); renderTvs();
   }
 
   function hourOptions(select) {
