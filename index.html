@@ -812,6 +812,9 @@
   <div class="mv-form">
     <label>Show name</label>
     <input class="sheet-input" id="tvName" placeholder="Show name" autocomplete="off">
+    <button class="btn btn-primary" style="width:100%;margin-top:10px;" onclick="tvSearch()">Search TV database</button>
+    <div id="tvSearchRes" style="margin-top:8px;"></div>
+    <div style="font-size:11px;opacity:.55;margin-top:14px;">or fill these in yourself:</div>
     <label>Category</label>
     <input class="sheet-input" id="tvCat" list="tvCatList" placeholder="Category (Action, Comedy, Horror...)" autocomplete="off">
     <datalist id="tvCatList"><option value="Action"><option value="Animation"><option value="Comedy"><option value="Crime"><option value="Documentary"><option value="Drama"><option value="Fantasy"><option value="Horror"><option value="Mystery"><option value="Romance"><option value="Sci-Fi"><option value="Thriller"></datalist>
@@ -822,6 +825,16 @@
       <button class="btn btn-primary" onclick="saveTv()">save</button>
     </div>
   </div>
+</div>
+
+<div class="mv-screen" id="tvEpScreen" style="z-index:27;">
+  <div class="mv-top">
+    <span class="mv-icon" onclick="closeTvSeason()">&larr;</span>
+    <h2 id="tvEpTitle">Season</h2>
+    <span style="width:36px;"></span>
+  </div>
+  <div id="tvEpAvg" style="text-align:center;padding:2px 16px 10px;font-size:13px;color:#aaa;"></div>
+  <div class="mv-list" id="tvEpList" style="padding-right:16px;"></div>
 </div>
 
 <div class="sheet-backdrop" id="tvDetailBackdrop">
@@ -1791,11 +1804,21 @@
     tvOpenId = id;
     document.getElementById('tvDetailTitle').textContent = m.title;
     const meta = [['Category', m.category], ['Seasons', m.seasons]].filter(r => r[1]).map(r => `<div style="font-size:13px;color:#ccc;line-height:1.8;"><span style="color:#888;">${r[0]}:</span> ${todoEsc(r[1])}</div>`).join('');
-    document.getElementById('tvDetailBody').innerHTML = meta + (m.watched ? '' : `
+    const eps = m.episodes || [];
+    let seasonsHtml = '';
+    if (eps.length) {
+      const showAvg = tvShowAvg(m);
+      const nums = [...new Set(eps.map(e => e.s))].sort((a, b) => a - b);
+      seasonsHtml = `<div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">Seasons${showAvg != null ? ' &mdash; show average ' + showAvg : ''}</div>` + nums.map(n => {
+        const se = eps.filter(e => e.s === n), ranked = se.filter(e => e.score != null), av = tvSeasonAvg(m, n);
+        return `<div onclick="openTvSeason(${n})" style="display:flex;justify-content:space-between;align-items:center;padding:11px 2px;border-bottom:1px solid #2a2a2a;cursor:pointer;font-size:15px;font-weight:700;"><span>Season ${n}</span><span style="font-size:12px;font-weight:600;color:#aaa;">${ranked.length}/${se.length} ranked${av != null ? ' &middot; <b style="color:#4caf50;font-size:15px;">' + av + '</b>' : ''} &rsaquo;</span></div>`;
+      }).join('');
+    }
+    document.getElementById('tvDetailBody').innerHTML = meta + seasonsHtml + (m.watched ? '' : `
       <div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">Season you're on</div>
       <input class="sheet-input" id="tvSeasonNow" type="number" inputmode="numeric" min="0" placeholder="e.g. 2" value="${m.seasonNow || ''}" oninput="tvSeasonTyped(this.value)">`) + `
       <div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">${m.watched ? 'Your score (1-100)' : 'Score it once you watch it (1-100)'}</div>
-      <input class="sheet-input" id="tvScore" type="number" inputmode="numeric" min="1" max="100" placeholder="1-100" value="${m.score != null ? m.score : ''}">
+      <input class="sheet-input" id="tvScore" type="number" inputmode="numeric" min="1" max="100" placeholder="${eps.length && tvShowAvg(m) != null ? 'avg ' + tvShowAvg(m) : '1-100'}" value="${m.score != null ? m.score : ''}">
       <div class="sheet-actions">
         <button class="btn btn-secondary" onclick="deleteTv()">delete</button>
         <button class="btn btn-secondary" onclick="closeTvDetail()">close</button>
@@ -1803,6 +1826,67 @@
       </div>`;
     document.getElementById('tvDetailBackdrop').classList.add('open');
   }
+  const tvAvg = arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+  function tvSeasonAvg(m, n) { return tvAvg((m.episodes || []).filter(e => e.s === n && e.score != null).map(e => e.score)); }
+  function tvShowAvg(m) {
+    const nums = [...new Set((m.episodes || []).map(e => e.s))];
+    return tvAvg(nums.map(n => tvSeasonAvg(m, n)).filter(v => v != null));
+  }
+  // ---- search the TV database (TVmaze, free) and pull in every season + episode ----
+  let tvResults = [];
+  async function tvSearch() {
+    const q = document.getElementById('tvName').value.trim();
+    const box = document.getElementById('tvSearchRes');
+    if (!q) { document.getElementById('tvName').focus(); return; }
+    box.innerHTML = '<div style="opacity:.6;font-size:13px;padding:8px 0;">Searching…</div>';
+    try {
+      const r = await fetch('https://api.tvmaze.com/search/shows?q=' + encodeURIComponent(q));
+      if (!r.ok) throw new Error('bad');
+      tvResults = (await r.json()).slice(0, 6).map(x => x.show);
+      if (!tvResults.length) { box.innerHTML = '<div style="opacity:.6;font-size:13px;padding:8px 0;">Nothing found. Try another name, or fill it in yourself below.</div>'; return; }
+      box.innerHTML = tvResults.map((sh, i) => `<div onclick="tvPick(${i})" style="padding:11px 4px;border-bottom:1px solid #2a2a2a;cursor:pointer;"><div style="font-weight:700;font-size:15px;">${todoEsc(sh.name)}</div><div style="font-size:11px;color:#888;">${[sh.premiered ? sh.premiered.slice(0, 4) : '', (sh.network && sh.network.name) || (sh.webChannel && sh.webChannel.name) || '', (sh.genres || [])[0] || ''].filter(Boolean).map(todoEsc).join(' · ')}</div></div>`).join('');
+    } catch (e) {
+      box.innerHTML = '<div style="color:#ff5252;font-size:13px;padding:8px 0;">Could not reach the TV database right now. You can still fill it in yourself below.</div>';
+    }
+  }
+  async function tvPick(i) {
+    const sh = tvResults[i]; if (!sh) return;
+    const box = document.getElementById('tvSearchRes');
+    box.innerHTML = '<div style="opacity:.6;font-size:13px;padding:8px 0;">Loading episodes…</div>';
+    try {
+      const r = await fetch('https://api.tvmaze.com/shows/' + sh.id + '/episodes');
+      if (!r.ok) throw new Error('bad');
+      const eps = (await r.json()).filter(e => e.number != null).map(e => ({ s: e.season, n: e.number, name: e.name || ('Episode ' + e.number), score: null }));
+      const seasons = eps.reduce((mx, e) => Math.max(mx, e.s), 0);
+      tvList().push({ id: uid(), title: sh.name, category: (sh.genres || [])[0] || '', seasons: seasons || null, episodes: eps, watched: false, score: null });
+      save(); closeTvAdd(); renderTvs();
+    } catch (e) {
+      box.innerHTML = '<div style="color:#ff5252;font-size:13px;padding:8px 0;">Could not load the episodes. Try again in a bit.</div>';
+    }
+  }
+  // ---- rank every episode of a season ----
+  let tvSeasonOpen = null;
+  function openTvSeason(n) {
+    const m = tvList().find(x => x.id === tvOpenId); if (!m) return;
+    tvSeasonOpen = n;
+    document.getElementById('tvDetailBackdrop').classList.remove('open');
+    document.getElementById('tvEpTitle').textContent = m.title + ' · Season ' + n;
+    document.getElementById('tvEpList').innerHTML = (m.episodes || []).map((e, idx) => ({ e, idx })).filter(o => o.e.s === n).map(o => `<div class="mv-row" style="cursor:default;"><div><div class="mv-title">E${o.e.n} · ${todoEsc(o.e.name)}</div></div><input class="sheet-input" type="number" inputmode="numeric" min="1" max="100" placeholder="1-100" value="${o.e.score != null ? o.e.score : ''}" oninput="tvEpScore(${o.idx}, this.value)" style="width:84px;margin:0;text-align:center;"></div>`).join('');
+    tvEpAvgUi();
+    document.getElementById('tvEpScreen').classList.add('open');
+  }
+  function tvEpAvgUi() {
+    const m = tvList().find(x => x.id === tvOpenId); if (!m) return;
+    const se = (m.episodes || []).filter(e => e.s === tvSeasonOpen), av = tvSeasonAvg(m, tvSeasonOpen);
+    document.getElementById('tvEpAvg').innerHTML = av != null ? `Season average <b style="color:#4caf50;font-size:20px;">${av}</b> &nbsp;&middot;&nbsp; ${se.filter(e => e.score != null).length}/${se.length} ranked` : `${se.length} episodes &mdash; tap one and score it`;
+  }
+  function tvEpScore(idx, v) {
+    const m = tvList().find(x => x.id === tvOpenId); if (!m || !m.episodes[idx]) return;
+    const n = Math.round(Number(v));
+    m.episodes[idx].score = (n >= 1 && n <= 100) ? n : null;
+    save(); tvEpAvgUi();
+  }
+  function closeTvSeason() { document.getElementById('tvEpScreen').classList.remove('open'); openTvDetail(tvOpenId); renderTvs(); }
   function tvSeasonTyped(v) {
     const m = tvList().find(x => x.id === tvOpenId); if (!m) return;
     m.seasonNow = Math.round(Number(v)) || null;
