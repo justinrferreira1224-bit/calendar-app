@@ -1605,12 +1605,21 @@
       Object.keys(JOB_RATES).forEach(job => {
         const d = perJob[job];
         if (!d) return;
+        // hours ring: full lap = hours scheduled this week; past 40 hrs the overtime wraps over the white in red
+        let expH = 0;
+        weekDates.forEach(ds => (state.tasks[ds] || []).forEach(t => {
+          if (t.title !== 'Work' || t.job !== job) return;
+          expH += t.clockedOut ? (t.actualDur || 0) / 60 : (t.dur > 60 ? (t.dur - 60) / 60 : 0);
+        }));
+        expH = Math.max(expH, d.hours);
+        const RC = 2 * Math.PI * 24, otH = Math.max(0, d.hours - 40);
+        const frac = expH ? Math.min(1, d.hours / expH) : 0, otFrac = Math.min(1, otH / 40);
+        const ring = `<svg viewBox="0 0 60 60" width="60" height="60" style="transform:rotate(-90deg);position:absolute;left:0;top:0;"><circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="6"/><circle cx="30" cy="30" r="24" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray="${RC.toFixed(1)}" stroke-dashoffset="${(RC * (1 - frac)).toFixed(1)}"/>${otH > 0 ? `<circle cx="30" cy="30" r="24" fill="none" stroke="#ff3b30" stroke-width="6" stroke-linecap="round" stroke-dasharray="${RC.toFixed(1)}" stroke-dashoffset="${(RC * (1 - otFrac)).toFixed(1)}"/>` : ''}</svg>`;
         html += `<div style="flex:0 0 96px;width:96px;">
-          <div style="width:96px;height:96px;box-sizing:border-box;border:1.5px solid #fff;border-radius:${firstJob && moodHtml ? '12px 12px 0 0' : '12px'};background:#1a9e5c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 4px;">
-            <div style="font-size:11px;font-weight:700;color:#fff;opacity:.9;">${job}</div>
-            <div style="font-size:18px;font-weight:800;color:#fff;">${d.hours.toFixed(1)}h</div>
-            <div style="font-size:11px;font-weight:700;color:#fff;">$${d.pay.toFixed(2)}</div>
-            <div style="font-size:9px;color:#fff;opacity:.7;">${d.shifts} shift${d.shifts > 1 ? 's' : ''}</div>
+          <div style="width:96px;height:96px;box-sizing:border-box;border:1.5px solid #fff;border-radius:${firstJob && moodHtml ? '12px 12px 0 0' : '12px'};background:#1a9e5c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 2px;">
+            <div style="font-size:10px;font-weight:700;color:#fff;opacity:.9;">${job}</div>
+            <div style="position:relative;width:60px;height:60px;">${ring}<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:800;color:#fff;">${d.hours.toFixed(1)}h</div></div>
+            <div style="font-size:9.5px;font-weight:700;color:#fff;">$${d.pay.toFixed(2)} &middot; ${d.shifts} shift${d.shifts > 1 ? 's' : ''}</div>
           </div>${firstJob ? moodHtml : ''}</div>`;
         firstJob = false;
       });
