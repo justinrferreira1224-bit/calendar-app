@@ -2397,7 +2397,7 @@
     const sq = ws.side === 'stretch' ? st : wk, all = dS === st.length && dW === wk.length;
     wsSetProgress(`${dS + dW} of ${st.length + wk.length} done`);
     const tab = (sd, label, d, n) => { const on = ws.side === sd; return `<div onclick="wsSetSide('${sd}')" style="flex:1;text-align:center;padding:10px 0;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;border:1.5px solid ${on ? '#1656d6' : '#2f3236'};background:${on ? '#1656d6' : 'transparent'};color:${on ? '#fff' : '#9aa0a6'};">${label} ${d}/${n}</div>`; };
-    const box = (q, i) => { const on = !!ws.done[q.key]; return `<div onclick="wsOpenSquare(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:10px 4px;border-radius:10px;cursor:pointer;border:1.5px solid ${on ? '#22b866' : '#1656d6'};background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);"><span class="ms-nm" style="font-weight:800;font-size:12px;line-height:1.15;white-space:nowrap;max-width:100%;">${q.name}</span>${on ? '<span style="font-weight:900;font-size:17px;letter-spacing:1px;color:#22b866;">DONE</span>' : ''}<span style="font-size:11px;font-weight:600;opacity:.7;">${q.sub}</span></div>`; };
+    const box = (q, i) => { const on = !!ws.done[q.key]; return `<div onclick="wsOpenSquare(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:10px 4px;border-radius:10px;cursor:pointer;border:1.5px solid ${on ? '#22b866' : '#1656d6'};background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);"><span class="ms-nm" style="font-weight:800;font-size:12px;line-height:1.15;white-space:nowrap;max-width:100%;">${q.name}</span>${on ? '<span style="font-weight:900;font-size:17px;letter-spacing:1px;color:#22b866;">DONE</span>' : ''}<span style="font-size:11px;font-weight:600;opacity:.7;">${on && ws.took && ws.took[q.key] ? msFmtTook(ws.took[q.key]) : q.sub}</span></div>`; };
     const pad = Array.from({ length: Math.max(0, 9 - sq.length) }, () => '<div style="aspect-ratio:1/1;border:1.5px dashed #2f3236;border-radius:10px;"></div>').join('');
     document.getElementById('wsBody').innerHTML = `
       <div style="display:flex;gap:10px;width:100%;max-width:420px;margin:0 auto;">${tab('stretch', 'Stretch', dS, st.length)}${tab('workout', 'Workout', dW, wk.length)}</div>
@@ -2478,14 +2478,14 @@
     );
   }
 
-  // Done (or the timer running out): log this stretch, flash a green check, then back to the grid.
+  // Done (or the timer running out): log this stretch and go back to the grid, where its square says DONE with the time it took.
   function wsStretchDone() {
     if (!ws || ws.stretchBusy) return;
     ws.stretchBusy = true;
     clearInterval(wsTimerHandle);
     try { const nm = ws.plan.stretch[ws.stretchIndex], d = ws.date || selectedDate; state.stretchLog = state.stretchLog || {}; const a = (state.stretchLog[d] = state.stretchLog[d] || []); if (!a.includes(nm)) { a.push(nm); save(); } } catch (e) {}
-    document.getElementById('wsBody').innerHTML = `<div style="width:120px;height:120px;border-radius:50%;background:#22b866;display:flex;align-items:center;justify-content:center;margin:60px auto;font-size:72px;color:#fff;font-weight:900;">&#10003;</div>`;
-    setTimeout(() => { if (ws && ws.stretchBusy) wsAdvanceStretch(); }, 800);
+    try { ws.took = ws.took || {}; ws.took['s' + ws.stretchIndex] = Math.max(1, wsStretchDuration(ws.stretchIndex, ws.plan.stretch.length) - Math.max(0, ws.secondsLeft || 0)); } catch (e) {}
+    wsAdvanceStretch();
   }
 
   function wsSkipStretch() {
