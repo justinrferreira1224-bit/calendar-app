@@ -1545,11 +1545,19 @@
 
     // ---- Workout Tracker: scheduled workouts this week vs. how many got finished.
     let workoutScheduled = 0, workoutDone = 0;
+    const todayStr = fmtDate(new Date());
     weekDates.forEach(dateStr => {
+      if (dateStr > todayStr) return; // a day's workouts only join the bar once that day arrives
+      const wd = new Date(dateStr + 'T00:00').getDay(), plan = WORKOUT_PLANS[wd];
+      let hasLift = false;
       (state.tasks[dateStr] || []).forEach(t => {
-        if (t.title !== 'Workout' && t.title !== 'Pickleball') return; // cardio like pickleball counts as a workout
-        workoutScheduled += 1;
-        if (t.done) workoutDone += 1;
+        if (t.title === 'Pickleball') { workoutScheduled += 1; if (t.done) workoutDone += 1; return; }
+        if (t.title !== 'Workout') return;
+        if (plan && plan.exercises) {
+          if (hasLift) return; hasLift = true;
+          const n = plan.exercises.length, logged = ((state.wkLog || {})[dateStr] || []).length;
+          workoutScheduled += n; workoutDone += t.done ? n : Math.min(n, logged);
+        } else { workoutScheduled += 1; if (t.done) workoutDone += 1; }
       });
     });
 
@@ -2322,6 +2330,7 @@
     if (!plan) return;
     ws = {
       task: scheduledTask,
+      date: selectedDate,
       plan,
       phase: 'stretch',   // 'stretch' -> 'exercise' -> 'cardio' -> 'complete'
       exerciseIndex: 0,
@@ -2472,6 +2481,11 @@
   }
 
   function wsAdvanceExercise() {
+    try {
+      const ex = ws.plan.exercises[ws.exerciseIndex], d = ws.date || selectedDate;
+      state.wkLog = state.wkLog || {}; const arr = (state.wkLog[d] = state.wkLog[d] || []);
+      if (ex && !arr.includes(ex.name)) { arr.push(ex.name); save(); }
+    } catch (e) {}
     ws.exerciseIndex++;
     ws.setIndex = 0;
     if (ws.exerciseIndex >= ws.plan.exercises.length) {
