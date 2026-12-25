@@ -416,24 +416,21 @@
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: 24px 24px 60px 24px; text-align: center; gap: 18px; overflow-y: auto;
   }
-  /* workout cards: raised, glossy, glowing */
-  .wk-card { position:relative; border-radius:16px; padding:13px 13px 14px; text-align:left; overflow:hidden;
-    background: linear-gradient(165deg,#34383e 0%,#1d2024 38%,#0f1012 100%);
+  /* workout cards: same steel look as the morning routine */
+  .wk-card { position:relative; border-radius:10px; padding:12px 13px 13px; text-align:left;
+    background: linear-gradient(180deg,#1f2124 0%,#141517 100%);
     border:1.5px solid var(--wk, #1656d6);
-    box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 10px 22px rgba(0,0,0,.65), 0 0 18px var(--wkg, rgba(22,86,214,.35)), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 6px rgba(0,0,0,.6); }
-  .wk-card::before { content:''; position:absolute; left:0; right:0; top:0; height:46%; background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,0)); pointer-events:none; border-radius:16px 16px 0 0; }
-  .wk-card.done { --wk:#22b866; --wkg:rgba(34,184,102,.38); }
-  .wk-row { display:flex; justify-content:space-between; align-items:center; cursor:pointer; padding:17px 15px; }
-  .wk-pill { flex:1; text-align:center; padding:12px 0; border-radius:999px; font-weight:800; font-size:15px; cursor:pointer; color:#fff; position:relative;
-    border:1.5px solid #1656d6; background:linear-gradient(180deg,#2a2e35 0%,#14161a 100%);
-    box-shadow: 0 3px 6px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 4px rgba(0,0,0,.5); transition: transform .08s; }
-  .wk-pill:active { transform: translateY(2px) scale(.97); }
-  .wk-pill.on { border-color:#5be39a; background:linear-gradient(180deg,#3fe08c 0%,#14924f 100%);
-    box-shadow: 0 0 14px rgba(34,184,102,.65), 0 3px 6px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -3px 5px rgba(0,0,0,.28); text-shadow:0 1px 2px rgba(0,0,0,.35); }
-  .wk-tab { flex:1; text-align:center; padding:11px 0; border-radius:12px; font-weight:800; font-size:14px; cursor:pointer; color:#9aa0a6;
-    border:1.5px solid #2f3236; background:linear-gradient(180deg,#25282d,#131416); box-shadow: 0 3px 8px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); }
-  .wk-tab.on { color:#fff; border-color:#4b86ff; background:linear-gradient(180deg,#2f6cf0 0%,#1042b8 100%); box-shadow: 0 0 16px rgba(22,86,214,.6), 0 3px 8px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4); }
-  .wk-done { color:#3fe08c; font-weight:900; letter-spacing:1px; text-shadow:0 0 10px rgba(34,184,102,.7); }
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 3px 10px rgba(0,0,0,.55); }
+  .wk-card.done { --wk:#22b866; }
+  .wk-row { display:flex; justify-content:space-between; align-items:center; cursor:pointer; padding:16px 14px; }
+  .wk-pill { flex:1; text-align:center; padding:11px 0; border-radius:8px; font-weight:800; font-size:15px; cursor:pointer; color:#fff;
+    border:1.5px solid #1656d6; background:linear-gradient(180deg,#1f2124 0%,#141517 100%); }
+  .wk-pill:active { opacity:.7; }
+  .wk-pill.on { border-color:#22b866; background:#22b866; }
+  .wk-tab { flex:1; text-align:center; padding:10px 0; border-radius:10px; font-weight:800; font-size:14px; cursor:pointer; color:#9aa0a6;
+    border:1.5px solid #2f3236; background:linear-gradient(180deg,#1f2124 0%,#141517 100%); }
+  .wk-tab.on { color:#fff; border-color:#1656d6; background:#1656d6; }
+  .wk-done { color:#22b866; font-weight:900; letter-spacing:1px; }
   .ws-kicker { font-size: 12px; color: #1656d6; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; }
   .ws-title { font-size: 26px; font-weight: 800; color: #fff; line-height: 1.2; }
   .ws-subtitle { font-size: 14px; color: #999; }
@@ -2427,20 +2424,20 @@
           return `<div class="wk-pill${f ? ' on' : ''}" onclick="wsTapSet(${i},${k})">${lbl}</div>`;
         }).join('');
         return `<div class="wk-card${on ? ' done' : ''}">
-          <div style="position:relative;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px;"><span style="font-weight:800;font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.6);">${e.name}</span>${on ? '<span class="wk-done" style="font-size:12px;">DONE</span>' : '<span style="font-size:11px;font-weight:700;color:#8a9099;">' + n + '/' + e.sets + ' sets</span>'}</div>
+          <div style="position:relative;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px;"><span style="font-weight:800;font-size:16px;">${e.name}</span>${on ? '<span class="wk-done" style="font-size:12px;">DONE</span>' : '<span style="font-size:11px;font-weight:700;color:#8a9099;">' + n + '/' + e.sets + ' sets</span>'}</div>
           <div style="position:relative;display:flex;gap:8px;">${pills}</div></div>`;
       }).join('');
     } else {
       rows = wsSquares().map((q, i) => {
         const on = !!ws.done[q.key];
-        return `<div class="wk-card wk-row${on ? ' done' : ''}" onclick="wsOpenSquare(${i})"><span style="position:relative;font-weight:800;font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.6);">${q.name}</span><span style="position:relative;font-size:13px;font-weight:800;" class="${on ? 'wk-done' : ''}">${on ? 'DONE &middot; ' + (ws.took && ws.took[q.key] ? msFmtTook(ws.took[q.key]) : q.sub) : '<span style=\'color:#8a9099\'>' + q.sub + '</span>'}</span></div>`;
+        return `<div class="wk-card wk-row${on ? ' done' : ''}" onclick="wsOpenSquare(${i})"><span style="position:relative;font-weight:800;font-size:16px;">${q.name}</span><span style="position:relative;font-size:13px;font-weight:800;" class="${on ? 'wk-done' : ''}">${on ? 'DONE &middot; ' + (ws.took && ws.took[q.key] ? msFmtTook(ws.took[q.key]) : q.sub) : '<span style=\'color:#8a9099\'>' + q.sub + '</span>'}</span></div>`;
       }).join('');
     }
     document.getElementById('wsBody').style.justifyContent = 'flex-start';
     document.getElementById('wsBody').innerHTML = `<div style="width:100%;max-width:420px;margin:auto 0;display:flex;flex-direction:column;gap:10px;">
       <div style="display:flex;gap:10px;margin-bottom:6px;">${tab('stretch', 'Stretch', dS, st.length)}${tab('workout', 'Workout', dW, wk.length)}</div>
       ${rows}
-      <button class="ws-btn ws-btn-primary" onclick="wsGridFinish()" style="margin-top:10px;width:100%;box-sizing:border-box;background:linear-gradient(180deg,#2f6cf0 0%,#1042b8 100%);border:1.5px solid #4b86ff;box-shadow:0 0 16px rgba(22,86,214,.5),0 4px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.4);">${all ? 'Finish workout' : 'Save &amp; close'}</button></div>`;
+      <button class="ws-btn ws-btn-primary" onclick="wsGridFinish()" style="margin-top:10px;width:100%;box-sizing:border-box;">${all ? 'Finish workout' : 'Save &amp; close'}</button></div>`;
   }
   // tap a set pill: fills up to it; tapping the last filled pill undoes it
   function wsTapSet(i, k) {
