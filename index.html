@@ -1809,10 +1809,12 @@
     if (eps.length) {
       const showAvg = tvShowAvg(m);
       const nums = [...new Set(eps.map(e => e.s))].sort((a, b) => a - b);
-      seasonsHtml = `<div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">Seasons${showAvg != null ? ' &mdash; show average ' + showAvg : ''}</div>` + nums.map(n => {
+      seasonsHtml = `<div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">Seasons${showAvg != null ? ' &mdash; show average ' + showAvg : ''}</div>` + '<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;">' + nums.map(n => {
         const se = eps.filter(e => e.s === n), ranked = se.filter(e => e.score != null), av = tvSeasonAvg(m, n);
-        return `<div onclick="openTvSeason(${n})" style="display:flex;justify-content:space-between;align-items:center;padding:11px 2px;border-bottom:1px solid #2a2a2a;cursor:pointer;font-size:15px;font-weight:700;"><span>Season ${n}</span><span style="font-size:12px;font-weight:600;color:#aaa;">${ranked.length}/${se.length} ranked${av != null ? ' &middot; <b style="color:#4caf50;font-size:15px;">' + av + '</b>' : ''} &rsaquo;</span></div>`;
-      }).join('');
+        const on = String(m.seasonNow) === String(n), done = ranked.length === se.length && se.length > 0;
+        const edge = on ? '#e0b400' : (done ? '#22b866' : '#2f3236');
+        return `<div onclick="openTvSeason(${n})" style="background:linear-gradient(180deg,#1f2124 0%,#141517 100%);border:2px solid ${edge};border-radius:12px;padding:8px 0;text-align:center;cursor:pointer;"><div style="font-size:17px;font-weight:800;">${n}</div><div style="font-size:12px;font-weight:700;color:${av != null ? '#4caf50' : '#666'};">${av != null ? av : '&ndash;'}</div></div>`;
+      }).join('') + '</div>';
     }
     document.getElementById('tvDetailBody').innerHTML = meta + seasonsHtml + (m.watched ? '' : `
       <div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">Season you're on</div>
