@@ -2466,18 +2466,26 @@
     const dur = wsStretchDuration(ws.stretchIndex, total);
     wsSetProgress(`Stretch ${ws.stretchIndex + 1} of ${total}`);
     const body = document.getElementById('wsBody');
+    ws.stretchBusy = false;
     body.innerHTML = `
-      <div class="ws-kicker">Warm-up</div>
-      <div class="ws-title">${name}</div>
       <div id="wsPhotoSlot">${wsPhotoSlot(name)}</div>
       <div class="ws-timer" id="wsClock">${wsFmtClock(dur)}</div>
-      <button class="ws-btn ws-btn-secondary" onclick="wsSkipStretch()">Skip</button>
-      <button class="ws-btn ws-btn-secondary" onclick="wsRenderGrid()" style="margin-top:10px;">Back</button>
+      <button class="ws-btn ws-btn-primary" onclick="wsStretchDone()">Done</button>
     `;
     wsStartCountdown(dur,
       () => { const el = document.getElementById('wsClock'); if (el) el.textContent = wsFmtClock(ws.secondsLeft); },
-      () => { try { const nm = ws.plan.stretch[ws.stretchIndex], d = ws.date || selectedDate; state.stretchLog = state.stretchLog || {}; const a = (state.stretchLog[d] = state.stretchLog[d] || []); if (!a.includes(nm)) { a.push(nm); save(); } } catch (e) {} wsAdvanceStretch(); }
+      () => wsStretchDone()
     );
+  }
+
+  // Done (or the timer running out): log this stretch, flash a green check, then back to the grid.
+  function wsStretchDone() {
+    if (!ws || ws.stretchBusy) return;
+    ws.stretchBusy = true;
+    clearInterval(wsTimerHandle);
+    try { const nm = ws.plan.stretch[ws.stretchIndex], d = ws.date || selectedDate; state.stretchLog = state.stretchLog || {}; const a = (state.stretchLog[d] = state.stretchLog[d] || []); if (!a.includes(nm)) { a.push(nm); save(); } } catch (e) {}
+    document.getElementById('wsBody').innerHTML = `<div style="width:120px;height:120px;border-radius:50%;background:#22b866;display:flex;align-items:center;justify-content:center;margin:60px auto;font-size:72px;color:#fff;font-weight:900;">&#10003;</div>`;
+    setTimeout(() => { if (ws && ws.stretchBusy) wsAdvanceStretch(); }, 800);
   }
 
   function wsSkipStretch() {
