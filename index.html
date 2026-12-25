@@ -840,7 +840,7 @@
   // One-off weekly routine boxes: each lives on a single weekday and gets a start/end time when tapped.
   const SIMPLE_ROUTINES = { 0: 'Church', 2: 'Check Emails', 4: 'Laundry', 6: 'Book Next Week' };
   const DAILY_ROUTINES = ['Coding App Work']; // on every day, you pick start and end time
-  const DAY_ROUTINES = { 'Pickleball': [0, 6], 'Duolingo': [0, 3, 5, 6], 'Bible Study': [3, 5], 'Buddy Read': [0, 2, 4], 'Meal prep': [1], 'Grocery shop': [1], 'Clean house': [5], 'Job Searching': [6], 'Charging': [0, 1, 2, 3, 4, 5, 6] }; // boxes that live on specific weekdays (Sun=0)
+  const DAY_ROUTINES = { 'Pickleball': [0, 6], 'Duolingo': [], 'Bible Study': [3, 5], 'Buddy Read': [0, 2, 4], 'Meal prep': [1], 'Grocery shop': [1], 'Clean house': [5], 'Job Searching': [6], 'Charging': [0, 1, 2, 3, 4, 5, 6] }; // boxes that live on specific weekdays (Sun=0)
   const SIMPLE_TITLES = Object.values(SIMPLE_ROUTINES).concat(DAILY_ROUTINES, Object.keys(DAY_ROUTINES));
   for (let day = 0; day < 7; day++) {
     state.routines[day] = state.routines[day].filter(t => !SIMPLE_TITLES.includes(t.title) || t.title === SIMPLE_ROUTINES[day] || DAILY_ROUTINES.includes(t.title) || (DAY_ROUTINES[t.title] && DAY_ROUTINES[t.title].includes(day)));
