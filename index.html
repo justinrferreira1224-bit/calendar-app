@@ -1622,24 +1622,17 @@
           <div style="color:#4caf50;font-size:28px;font-weight:800;">$${Math.round(projNet).toLocaleString()}</div>
           
         </div>
+        ${(() => {
+          const pct = workoutScheduled ? Math.round((workoutDone / workoutScheduled) * 100) : 0, C = 2 * Math.PI * 30;
+          return `<div style="${boxS}border-color:#1656d6;">
+            <div style="font-size:12px;font-weight:700;color:#fff;opacity:.8;text-align:center;">Workouts completed</div>
+            <div style="position:relative;width:76px;height:76px;margin-top:4px;">
+              <svg viewBox="0 0 76 76" width="76" height="76" style="transform:rotate(-90deg);"><circle cx="38" cy="38" r="30" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="7"/><circle cx="38" cy="38" r="30" fill="none" stroke="#1656d6" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}"/></svg>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="font-size:17px;font-weight:800;color:#fff;line-height:1;">${workoutScheduled ? workoutDone + '/' + workoutScheduled : '&ndash;'}</div></div>
+            </div>
+          </div>`;
+        })()}
       </div>`;
-
-    html += `<div class="task-header" style="margin:18px 0 8px 0;"><h2>Workout Tracker</h2></div>`;
-    if (!workoutScheduled) {
-      html += `<div class="empty-state" style="margin:4px 0 0 0;">No workouts scheduled this week.</div>`;
-    } else {
-      const pct = Math.round((workoutDone / workoutScheduled) * 100);
-      html += `
-        <div class="hour-block" style="background:linear-gradient(180deg,#1f2124 0%,#141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 10px rgba(0,0,0,.55);border:1.5px solid #1656d6;padding:8px 12px;height:48px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <div style="font-weight:700;font-size:13px;color:#fff;">Workouts completed</div>
-            <div style="font-size:11px;color:rgba(255,255,255,0.75);">${pct}%</div>
-          </div>
-          <div style="width:100%;height:8px;background:rgba(255,255,255,0.1);border-radius:6px;overflow:hidden;">
-            <div style="width:${pct}%;height:100%;background:#1656d6;border-radius:6px;"></div>
-          </div>
-        </div>`;
-    }
 
     {
       const mvLeft = (Array.isArray(state.movies) ? state.movies : []).filter(m => !m.watched).length;
