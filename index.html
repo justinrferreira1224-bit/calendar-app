@@ -2372,7 +2372,9 @@
     }
     const dk = ws.date, logged = (state.wkLog || {})[dk] || [];
     ws.done = {};
-    if (plan.exercises) plan.exercises.forEach((e, i) => { if (logged.includes(e.name)) ws.done['e' + i] = true; });
+    ws.sets = {};
+    const sl0 = (state.setLog || {})[dk] || {};
+    if (plan.exercises) plan.exercises.forEach((e, i) => { ws.sets[i] = logged.includes(e.name) ? e.sets : Math.min(e.sets, sl0[e.name] || 0); if (ws.sets[i] >= e.sets) ws.done['e' + i] = true; });
     const sl = (state.stretchLog || {})[dk] || [];
     (plan.stretch || []).forEach((nm, i) => { if (sl.includes(nm) || (state.wkStretch || {})[dk]) ws.done['s' + i] = true; });
     ws.side = (plan.stretch || []).every((nm, i) => ws.done['s' + i]) ? 'workout' : 'stretch';
@@ -2394,16 +2396,47 @@
     clearInterval(wsTimerHandle); wsTimerHandle = null;
     const st = wsSquares('stretch'), wk = wsSquares('workout');
     const dS = st.filter(q => ws.done[q.key]).length, dW = wk.filter(q => ws.done[q.key]).length;
-    const sq = ws.side === 'stretch' ? st : wk, all = dS === st.length && dW === wk.length;
+    const all = dS === st.length && dW === wk.length;
     wsSetProgress(`${dS + dW} of ${st.length + wk.length} done`);
     const tab = (sd, label, d, n) => { const on = ws.side === sd; return `<div onclick="wsSetSide('${sd}')" style="flex:1;text-align:center;padding:10px 0;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;border:1.5px solid ${on ? '#1656d6' : '#2f3236'};background:${on ? '#1656d6' : 'transparent'};color:${on ? '#fff' : '#9aa0a6'};">${label} ${d}/${n}</div>`; };
-    const box = (q, i) => { const on = !!ws.done[q.key]; return `<div onclick="wsOpenSquare(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:10px 4px;border-radius:10px;cursor:pointer;border:1.5px solid ${on ? '#22b866' : '#1656d6'};background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);"><span class="ms-nm" style="font-weight:800;font-size:12px;line-height:1.15;white-space:nowrap;max-width:100%;">${q.name}</span>${on ? '<span style="font-weight:900;font-size:17px;letter-spacing:1px;color:#22b866;">DONE</span>' : ''}<span style="font-size:11px;font-weight:600;opacity:.7;">${on && ws.took && ws.took[q.key] ? msFmtTook(ws.took[q.key]) : q.sub}</span></div>`; };
-    const pad = Array.from({ length: Math.max(0, 9 - sq.length) }, () => '<div style="aspect-ratio:1/1;border:1.5px dashed #2f3236;border-radius:10px;"></div>').join('');
-    document.getElementById('wsBody').innerHTML = `
-      <div style="display:flex;gap:10px;width:100%;max-width:420px;margin:0 auto;">${tab('stretch', 'Stretch', dS, st.length)}${tab('workout', 'Workout', dW, wk.length)}</div>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:420px;margin:18px auto 22px;">${sq.map(box).join('')}${sq.length < 9 && sq.length > 3 ? pad : ''}</div>
-      <button class="ws-btn ws-btn-primary" onclick="wsGridFinish()">${all ? 'Finish workout' : 'Save &amp; close'}</button>`;
-    document.querySelectorAll('#wsBody .ms-nm').forEach(el => { const w = el.parentElement.clientWidth - 12; let f = parseFloat(el.style.fontSize) || 12; while (el.scrollWidth > w && f > 7) { f -= 0.5; el.style.fontSize = f + 'px'; } });
+    const card = 'border-radius:12px;background:linear-gradient(180deg,#1f2124 0%,#141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06),0 3px 10px rgba(0,0,0,0.55);';
+    let rows = '';
+    if (ws.side === 'workout' && ws.plan.exercises) {
+      rows = ws.plan.exercises.map((e, i) => {
+        const n = ws.sets[i] || 0, on = !!ws.done['e' + i];
+        const pills = Array.from({ length: e.sets }, (_, k) => {
+          const r = Array.isArray(e.reps) ? e.reps[k] : e.reps, lbl = typeof r === 'string' ? r : r;
+          const f = k < n;
+          return `<div onclick="wsTapSet(${i},${k})" style="flex:1;text-align:center;padding:11px 0;border-radius:999px;font-weight:800;font-size:15px;cursor:pointer;border:1.5px solid ${f ? '#22b866' : '#1656d6'};background:${f ? '#22b866' : 'transparent'};color:#fff;">${lbl}</div>`;
+        }).join('');
+        return `<div style="${card}border:1.5px solid ${on ? '#22b866' : '#1656d6'};padding:11px 12px 12px;text-align:left;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;"><span style="font-weight:800;font-size:15px;">${e.name}</span><span style="font-size:11px;font-weight:700;color:${on ? '#22b866' : '#888'};">${on ? 'DONE' : n + '/' + e.sets + ' sets'}</span></div>
+          <div style="display:flex;gap:8px;">${pills}</div></div>`;
+      }).join('');
+    } else {
+      rows = wsSquares().map((q, i) => {
+        const on = !!ws.done[q.key];
+        return `<div onclick="wsOpenSquare(${i})" style="${card}border:1.5px solid ${on ? '#22b866' : '#1656d6'};padding:16px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;"><span style="font-weight:800;font-size:16px;">${q.name}</span><span style="font-size:13px;font-weight:800;color:${on ? '#22b866' : '#999'};">${on ? 'DONE &middot; ' + (ws.took && ws.took[q.key] ? msFmtTook(ws.took[q.key]) : q.sub) : q.sub}</span></div>`;
+      }).join('');
+    }
+    document.getElementById('wsBody').style.justifyContent = 'flex-start';
+    document.getElementById('wsBody').innerHTML = `<div style="width:100%;max-width:420px;margin:auto 0;display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;gap:10px;margin-bottom:6px;">${tab('stretch', 'Stretch', dS, st.length)}${tab('workout', 'Workout', dW, wk.length)}</div>
+      ${rows}
+      <button class="ws-btn ws-btn-primary" onclick="wsGridFinish()" style="margin-top:10px;">${all ? 'Finish workout' : 'Save &amp; close'}</button></div>`;
+  }
+  // tap a set pill: fills up to it; tapping the last filled pill undoes it
+  function wsTapSet(i, k) {
+    const e = ws.plan.exercises[i], cur = ws.sets[i] || 0;
+    const n = (k < cur) ? k : k + 1;
+    ws.sets[i] = n;
+    const d = ws.date || selectedDate;
+    state.setLog = state.setLog || {}; (state.setLog[d] = state.setLog[d] || {})[e.name] = n;
+    state.wkLog = state.wkLog || {}; const arr = (state.wkLog[d] = state.wkLog[d] || []);
+    const idx = arr.indexOf(e.name);
+    if (n >= e.sets) { ws.done['e' + i] = true; if (idx < 0) arr.push(e.name); }
+    else { delete ws.done['e' + i]; if (idx >= 0) arr.splice(idx, 1); }
+    save(); wsRenderGrid();
   }
   function wsOpenSquare(i) {
     const q = wsSquares()[i]; if (!q) return;
@@ -2424,7 +2457,7 @@
     ws = null;
   }
 
-  function wsSetProgress(text) { document.getElementById('wsProgress').textContent = text; }
+  function wsSetProgress(text) { document.getElementById('wsProgress').textContent = text; document.getElementById('wsBody').style.justifyContent = ''; }
 
   function wsStartCountdown(seconds, onTick, onDone) {
     clearInterval(wsTimerHandle);
