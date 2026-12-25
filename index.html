@@ -1752,7 +1752,7 @@
       box.innerHTML = '<div style="opacity:.6;font-size:13px;text-align:center;padding:50px 0;">' + (seen ? 'No shows watched yet.' : 'Nothing to watch yet. Tap + to add a show.') + '</div>';
     } else {
       box.innerHTML = keys.map(k => `<div class="mv-group" id="tvg-${k === '#' ? 'num' : k}"><div class="mv-sec">${k}</div>` + groups[k].map(m => {
-        const sub = [m.category, m.seasons ? m.seasons + (m.seasons === 1 ? ' season' : ' seasons') : ''].filter(Boolean).map(todoEsc).join(' · ');
+        const sub = [m.category, (!seen && m.seasonNow) ? 'On season ' + m.seasonNow + (m.seasons ? ' of ' + m.seasons : '') : (m.seasons ? m.seasons + (m.seasons === 1 ? ' season' : ' seasons') : '')].filter(Boolean).map(todoEsc).join(' · ');
         return `<div class="mv-row" onclick="openTvDetail('${m.id}')"><div><div class="mv-title">${todoEsc(m.title)}</div>${sub ? `<div class="mv-sub">${sub}</div>` : ''}</div>${seen && m.score != null ? `<div class="mv-score">${m.score}</div>` : ''}</div>`;
       }).join('') + '</div>').join('');
     }
@@ -1791,7 +1791,9 @@
     tvOpenId = id;
     document.getElementById('tvDetailTitle').textContent = m.title;
     const meta = [['Category', m.category], ['Seasons', m.seasons]].filter(r => r[1]).map(r => `<div style="font-size:13px;color:#ccc;line-height:1.8;"><span style="color:#888;">${r[0]}:</span> ${todoEsc(r[1])}</div>`).join('');
-    document.getElementById('tvDetailBody').innerHTML = meta + `
+    document.getElementById('tvDetailBody').innerHTML = meta + (m.watched ? '' : `
+      <div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">Season you're on</div>
+      <input class="sheet-input" id="tvSeasonNow" type="number" inputmode="numeric" min="0" placeholder="e.g. 2" value="${m.seasonNow || ''}" oninput="tvSeasonTyped(this.value)">`) + `
       <div style="font-size:11px;font-weight:700;color:#888;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.5px;">${m.watched ? 'Your score (1-100)' : 'Score it once you watch it (1-100)'}</div>
       <input class="sheet-input" id="tvScore" type="number" inputmode="numeric" min="1" max="100" placeholder="1-100" value="${m.score != null ? m.score : ''}">
       <div class="sheet-actions">
@@ -1800,6 +1802,11 @@
         <button class="btn btn-primary" onclick="saveTvScore()">${m.watched ? 'save score' : 'watched'}</button>
       </div>`;
     document.getElementById('tvDetailBackdrop').classList.add('open');
+  }
+  function tvSeasonTyped(v) {
+    const m = tvList().find(x => x.id === tvOpenId); if (!m) return;
+    m.seasonNow = Math.round(Number(v)) || null;
+    save(); renderTvs();
   }
   function closeTvDetail() { document.getElementById('tvDetailBackdrop').classList.remove('open'); }
   function saveTvScore() {
