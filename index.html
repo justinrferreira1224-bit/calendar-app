@@ -2731,7 +2731,7 @@
     const n = ms.steps.length, d = Object.keys(ms.done).length;
     msSetProgress(`${d} of ${n} done`);
     const cols = ms.cols || 3;
-    const box = (st, i) => { const on = !!ms.done[i]; return `<div onclick="msOpenStep(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:${cols > 3 ? 7 : 10}px 4px;border-radius:10px;cursor:pointer;border:1.5px solid ${on ? '#22b866' : ms.accent};background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);"><span class="ms-nm" style="font-weight:800;font-size:${cols > 3 ? 10.5 : 12}px;line-height:1.15;${cols > 3 ? '' : 'white-space:nowrap;'}max-width:100%;">${st.name}</span>${on ? `<span style="font-weight:900;font-size:${cols > 3 ? 12 : 17}px;letter-spacing:1px;color:#22b866;">DONE</span>` : ''}<span style="font-size:${cols > 3 ? 9.5 : 11}px;font-weight:600;opacity:.7;">${on ? msFmtTook((ms.took || {})[i]) : Math.round(st.sec / 60) + ' min'}</span></div>`; };
+    const box = (st, i) => { const on = !!ms.done[i]; const miss = (ms.name === 'Night Routine' && st.name === 'Chapo') ? pottyMissing() : []; return `<div onclick="msOpenStep(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:${cols > 3 ? 7 : 10}px 4px;border-radius:10px;cursor:pointer;border:1.5px solid ${miss.length ? '#e53935' : on ? '#22b866' : ms.accent};background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);"><span class="ms-nm" style="font-weight:800;font-size:${cols > 3 ? 10.5 : 12}px;line-height:1.15;${cols > 3 ? '' : 'white-space:nowrap;'}max-width:100%;">${st.name}</span>${on ? `<span style="font-weight:900;font-size:${cols > 3 ? 12 : 17}px;letter-spacing:1px;color:#22b866;">DONE</span>` : ''}${miss.length ? `<span style="font-weight:900;font-size:14px;color:#ff5a55;">NO ${miss.join(' + ')}</span>` : ''}<span style="font-size:${cols > 3 ? 9.5 : 11}px;font-weight:600;opacity:.7;">${on ? msFmtTook((ms.took || {})[i]) : Math.round(st.sec / 60) + ' min'}</span></div>`; };
     document.getElementById('wsBody').innerHTML = `
       <div class="ws-kicker">${ms.name}</div>
       <div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:10px;width:100%;max-width:420px;margin:18px auto 22px;">${ms.steps.map(box).join('')}${Array.from({ length: Math.max(0, cols * cols - ms.steps.length) }, () => `<div style="aspect-ratio:1/1;border:1.5px dashed #2f3236;border-radius:10px;"></div>`).join('')}</div>
@@ -2739,6 +2739,21 @@
     // one line per name: shrink the text until it fits its box
     document.querySelectorAll('#wsBody .ms-nm').forEach(el => { const w = el.parentElement.clientWidth - 12; let f = parseFloat(el.style.fontSize) || 12; while (el.scrollWidth > w && f > 7) { f -= 0.5; el.style.fontSize = f + 'px'; } });
   }
+  // ---- Chapo potty check: #1 / #2 yes-no. A "No" shows red on the night routine. ----
+  function pottyDay() { state.chapoPotty = state.chapoPotty || {}; const d = fmtDate(new Date()); return (state.chapoPotty[d] = state.chapoPotty[d] || {}); }
+  function pottyMissing() { const p = pottyDay(), out = []; if (p.n1 === false) out.push('#1'); if (p.n2 === false) out.push('#2'); return out; }
+  function pottyBoxesHtml() {
+    const p = pottyDay();
+    const box = (k, label) => { const v = p[k], c = v === false ? '#e53935' : v === true ? '#22b866' : ms.accent;
+      return `<div onclick="pottyAsk('${k}')" style="flex:1;text-align:center;padding:12px 0;border-radius:10px;cursor:pointer;border:1.5px solid ${c};background:${v === false ? 'rgba(229,57,53,.16)' : v === true ? 'rgba(34,184,102,.14)' : 'linear-gradient(180deg,#1f2124 0%,#141517 100%)'};"><div style="font-size:18px;font-weight:900;">${label}</div><div style="font-size:11px;font-weight:800;margin-top:2px;color:${v === false ? '#ff6b66' : v === true ? '#22b866' : '#888'};">${v === false ? 'NO' : v === true ? 'YES' : 'tap'}</div></div>`; };
+    return `<div style="display:flex;gap:10px;">${box('n1', '#1')}${box('n2', '#2')}</div>`;
+  }
+  function pottyRefresh() { const w = document.getElementById('pottyWrap'); if (w) w.innerHTML = pottyBoxesHtml(); }
+  function pottyAsk(k) {
+    const w = document.getElementById('pottyWrap'); if (!w) return;
+    w.innerHTML = `<div style="text-align:center;"><div style="font-size:15px;font-weight:800;margin-bottom:10px;">Did Chapo go ${k === 'n1' ? '#1' : '#2'}?</div><div style="display:flex;gap:10px;"><div onclick="pottyAnswer('${k}',true)" style="flex:1;padding:13px 0;border-radius:10px;font-weight:900;cursor:pointer;background:#22b866;">Yes</div><div onclick="pottyAnswer('${k}',false)" style="flex:1;padding:13px 0;border-radius:10px;font-weight:900;cursor:pointer;background:#e53935;">No</div></div></div>`;
+  }
+  function pottyAnswer(k, v) { pottyDay()[k] = v; save(); pottyRefresh(); }
   function msFmtTook(t) { if (!t) return ''; const m = Math.floor(t / 60), sc = t % 60; return (m ? m + ' min ' : '') + sc + ' sec'; }
   function msOpenStep(i) {
     ms.index = i;
@@ -2753,6 +2768,7 @@
         <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;"><div style="font-size:17px;font-weight:800;text-align:center;padding:0 24px;">${step.name}</div><div id="wsClock" style="font-size:46px;font-weight:900;font-variant-numeric:tabular-nums;">${wsFmtClock(step.sec)}</div></div>
       </div>
       ${step.list ? `<div id="msList" style="width:100%;margin:10px auto 0;">${step.list.map((t, k) => `<div onclick="msToggleSub(${k})" id="msSub${k}" style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #2a2a2a;font-size:17px;font-weight:700;cursor:pointer;"><span class="ms-ck" style="width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid ${ms.accent};display:flex;align-items:center;justify-content:center;font-size:14px;"></span><span>${t}</span></div>`).join('')}</div>` : ''}
+      ${step.name === 'Chapo Potty' ? '<div id="pottyWrap" style="width:100%;margin-top:14px;">' + pottyBoxesHtml() + '</div>' : ''}
       </div>
       <button class="ws-btn ws-btn-primary" onclick="msStepDone()">Done</button>
       <button class="ws-btn ws-btn-secondary" onclick="msRenderGrid()" style="margin-top:10px;">Back</button>`;
@@ -2776,6 +2792,7 @@
     document.getElementById('wsBody').innerHTML = `
       <div class="ws-kicker">${ms.name}</div>
       <div class="ws-title">${step.name}</div>
+      ${step.name === 'Chapo' ? '<div id="pottyWrap" style="width:100%;max-width:380px;margin:0 auto 4px;">' + pottyBoxesHtml() + '</div>' : ''}
       <div style="display:flex;gap:${three ? 8 : 12}px;width:100%;max-width:380px;margin:6px auto 16px;">${ms.parts.map((pt, k) => `<div style="flex:1;min-width:0;border:1.5px solid ${ms.accent};border-radius:10px;background:linear-gradient(180deg, #1f2124 0%, #141517 100%);padding:16px 6px;display:flex;flex-direction:column;align-items:center;gap:14px;"><div style="font-weight:800;font-size:${three ? 13 : 17}px;text-align:center;${three ? "min-height:34px;display:flex;align-items:center;" : ""}">${pt.name}</div><div id="msPt${k}" style="font-size:${three ? 28 : 40}px;font-weight:900;font-variant-numeric:tabular-nums;">${wsFmtClock(pt.sec)}</div><button id="msPb${k}" class="ws-btn ws-btn-primary" style="width:100%;margin:0;padding-left:0;padding-right:0;" onclick="msPartBtn(${k})">Start</button></div>`).join('')}</div>
       ${step.list ? `<div id="msList" style="width:100%;max-width:340px;margin:0 auto 14px;">${step.list.map((t, k) => `<div onclick="msToggleSub(${k})" id="msSub${k}" style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #2a2a2a;font-size:17px;font-weight:700;cursor:pointer;"><span class="ms-ck" style="width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid ${ms.accent};display:flex;align-items:center;justify-content:center;font-size:14px;"></span><span>${t}</span></div>`).join('')}</div>` : ''}
       <button class="ws-btn ws-btn-secondary" onclick="msPartsBack()">Back</button>`;
