@@ -2437,7 +2437,7 @@
     document.getElementById('wsBody').innerHTML = `<div style="width:100%;max-width:420px;margin:auto 0;display:flex;flex-direction:column;gap:10px;">
       <div style="display:flex;gap:10px;margin-bottom:6px;">${tab('stretch', 'Stretch', dS, st.length)}${tab('workout', 'Workout', dW, wk.length)}</div>
       ${rows}
-      <button class="ws-btn ws-btn-primary" onclick="wsGridFinish()" style="margin-top:10px;width:100%;box-sizing:border-box;">${all ? 'Finish workout' : 'Save &amp; close'}</button></div>`;
+      <button class="ws-btn ws-btn-primary" onclick="wsGridFinish()" style="margin-top:10px;width:100%;max-width:none;box-sizing:border-box;">${all ? 'Finish workout' : 'Save &amp; close'}</button></div>`;
   }
   // tap a set pill: fills up to it; tapping the last filled pill undoes it
   function wsTapSet(i, k) {
