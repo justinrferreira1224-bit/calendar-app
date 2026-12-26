@@ -2720,7 +2720,7 @@
     const weekday = scheduledTask ? new Date(selectedDate + 'T00:00').getDay()
       : (routineDay !== null ? routineDay : new Date().getDay());
     const steps = MORNING_STEPS.filter(s => !s.days || s.days.includes(weekday));
-    ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Morning Routine', icon: '&#9728;&#65039;', done: {}, took: {} };
+    ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Morning Routine', icon: '&#9728;&#65039;', accent: '#e0b400', done: {}, took: {} };
     document.getElementById('workoutSession').classList.add('open');
     msRenderGrid();
   }
@@ -2731,7 +2731,7 @@
     const n = ms.steps.length, d = Object.keys(ms.done).length;
     msSetProgress(`${d} of ${n} done`);
     const cols = ms.cols || 3;
-    const box = (st, i) => { const on = !!ms.done[i]; return `<div onclick="msOpenStep(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:${cols > 3 ? 7 : 10}px 4px;border-radius:10px;cursor:pointer;border:1.5px solid ${on ? '#22b866' : '#e0b400'};background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);"><span class="ms-nm" style="font-weight:800;font-size:${cols > 3 ? 10.5 : 12}px;line-height:1.15;${cols > 3 ? '' : 'white-space:nowrap;'}max-width:100%;">${st.name}</span>${on ? `<span style="font-weight:900;font-size:${cols > 3 ? 12 : 17}px;letter-spacing:1px;color:#22b866;">DONE</span>` : ''}<span style="font-size:${cols > 3 ? 9.5 : 11}px;font-weight:600;opacity:.7;">${on ? msFmtTook((ms.took || {})[i]) : Math.round(st.sec / 60) + ' min'}</span></div>`; };
+    const box = (st, i) => { const on = !!ms.done[i]; return `<div onclick="msOpenStep(${i})" style="aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:${cols > 3 ? 7 : 10}px 4px;border-radius:10px;cursor:pointer;border:1.5px solid ${on ? '#22b866' : ms.accent};background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);"><span class="ms-nm" style="font-weight:800;font-size:${cols > 3 ? 10.5 : 12}px;line-height:1.15;${cols > 3 ? '' : 'white-space:nowrap;'}max-width:100%;">${st.name}</span>${on ? `<span style="font-weight:900;font-size:${cols > 3 ? 12 : 17}px;letter-spacing:1px;color:#22b866;">DONE</span>` : ''}<span style="font-size:${cols > 3 ? 9.5 : 11}px;font-weight:600;opacity:.7;">${on ? msFmtTook((ms.took || {})[i]) : Math.round(st.sec / 60) + ' min'}</span></div>`; };
     document.getElementById('wsBody').innerHTML = `
       <div class="ws-kicker">${ms.name}</div>
       <div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:10px;width:100%;max-width:420px;margin:18px auto 22px;">${ms.steps.map(box).join('')}${Array.from({ length: Math.max(0, cols * cols - ms.steps.length) }, () => `<div style="aspect-ratio:1/1;border:1.5px dashed #2f3236;border-radius:10px;"></div>`).join('')}</div>
@@ -2747,12 +2747,12 @@
     msSetProgress(`Step ${i + 1} of ${ms.steps.length}`);
     document.getElementById('wsBody').innerHTML = `
       <div class="ws-kicker">${ms.name}</div>
-      <div style="width:100%;max-width:340px;box-sizing:border-box;margin:8px auto 20px;padding:22px 14px 14px;border:1.5px solid #e0b400;border-radius:10px;background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);display:flex;flex-direction:column;align-items:center;">
+      <div style="width:100%;max-width:340px;box-sizing:border-box;margin:8px auto 20px;padding:22px 14px 14px;border:1.5px solid ${ms.accent};border-radius:10px;background:linear-gradient(180deg, #1f2124 0%, #141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 10px rgba(0,0,0,0.55);display:flex;flex-direction:column;align-items:center;">
       <div style="position:relative;width:230px;height:230px;">
-        <svg viewBox="0 0 230 230" width="230" height="230" style="transform:rotate(-90deg);display:block;"><circle cx="115" cy="115" r="104" fill="none" stroke="#2a2a2a" stroke-width="10"/><circle id="msRing" cx="115" cy="115" r="104" fill="none" stroke="#e0b400" stroke-width="10" stroke-linecap="round" stroke-dasharray="653.5" stroke-dashoffset="0"/></svg>
+        <svg viewBox="0 0 230 230" width="230" height="230" style="transform:rotate(-90deg);display:block;"><circle cx="115" cy="115" r="104" fill="none" stroke="#2a2a2a" stroke-width="10"/><circle id="msRing" cx="115" cy="115" r="104" fill="none" stroke="${ms.accent}" stroke-width="10" stroke-linecap="round" stroke-dasharray="653.5" stroke-dashoffset="0"/></svg>
         <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;"><div style="font-size:17px;font-weight:800;text-align:center;padding:0 24px;">${step.name}</div><div id="wsClock" style="font-size:46px;font-weight:900;font-variant-numeric:tabular-nums;">${wsFmtClock(step.sec)}</div></div>
       </div>
-      ${step.list ? `<div id="msList" style="width:100%;margin:10px auto 0;">${step.list.map((t, k) => `<div onclick="msToggleSub(${k})" id="msSub${k}" style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #2a2a2a;font-size:17px;font-weight:700;cursor:pointer;"><span class="ms-ck" style="width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #e0b400;display:flex;align-items:center;justify-content:center;font-size:14px;"></span><span>${t}</span></div>`).join('')}</div>` : ''}
+      ${step.list ? `<div id="msList" style="width:100%;margin:10px auto 0;">${step.list.map((t, k) => `<div onclick="msToggleSub(${k})" id="msSub${k}" style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #2a2a2a;font-size:17px;font-weight:700;cursor:pointer;"><span class="ms-ck" style="width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid ${ms.accent};display:flex;align-items:center;justify-content:center;font-size:14px;"></span><span>${t}</span></div>`).join('')}</div>` : ''}
       </div>
       <button class="ws-btn ws-btn-primary" onclick="msStepDone()">Done</button>
       <button class="ws-btn ws-btn-secondary" onclick="msRenderGrid()" style="margin-top:10px;">Back</button>`;
@@ -2764,7 +2764,7 @@
   function msToggleSub(k) {
     ms.sub = ms.sub || {}; const key = ms.index + '-' + k; ms.sub[key] = !ms.sub[key];
     const row = document.getElementById('msSub' + k), on = ms.sub[key];
-    row.style.opacity = on ? '.5' : '1'; row.querySelector('.ms-ck').innerHTML = on ? '&#10003;' : ''; row.querySelector('.ms-ck').style.background = on ? '#22b866' : 'transparent'; row.querySelector('.ms-ck').style.borderColor = on ? '#22b866' : '#e0b400';
+    row.style.opacity = on ? '.5' : '1'; row.querySelector('.ms-ck').innerHTML = on ? '&#10003;' : ''; row.querySelector('.ms-ck').style.background = on ? '#22b866' : 'transparent'; row.querySelector('.ms-ck').style.borderColor = on ? '#22b866' : ms.accent;
   }
   // A step split into parts (Brush Teeth / Floss): each part has its own Start button and timer.
   let msPartHandle = null;
@@ -2776,8 +2776,8 @@
     document.getElementById('wsBody').innerHTML = `
       <div class="ws-kicker">${ms.name}</div>
       <div class="ws-title">${step.name}</div>
-      <div style="display:flex;gap:${three ? 8 : 12}px;width:100%;max-width:380px;margin:6px auto 16px;">${ms.parts.map((pt, k) => `<div style="flex:1;min-width:0;border:1.5px solid #e0b400;border-radius:10px;background:linear-gradient(180deg, #1f2124 0%, #141517 100%);padding:16px 6px;display:flex;flex-direction:column;align-items:center;gap:14px;"><div style="font-weight:800;font-size:${three ? 13 : 17}px;text-align:center;${three ? "min-height:34px;display:flex;align-items:center;" : ""}">${pt.name}</div><div id="msPt${k}" style="font-size:${three ? 28 : 40}px;font-weight:900;font-variant-numeric:tabular-nums;">${wsFmtClock(pt.sec)}</div><button id="msPb${k}" class="ws-btn ws-btn-primary" style="width:100%;margin:0;padding-left:0;padding-right:0;" onclick="msPartBtn(${k})">Start</button></div>`).join('')}</div>
-      ${step.list ? `<div id="msList" style="width:100%;max-width:340px;margin:0 auto 14px;">${step.list.map((t, k) => `<div onclick="msToggleSub(${k})" id="msSub${k}" style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #2a2a2a;font-size:17px;font-weight:700;cursor:pointer;"><span class="ms-ck" style="width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid #e0b400;display:flex;align-items:center;justify-content:center;font-size:14px;"></span><span>${t}</span></div>`).join('')}</div>` : ''}
+      <div style="display:flex;gap:${three ? 8 : 12}px;width:100%;max-width:380px;margin:6px auto 16px;">${ms.parts.map((pt, k) => `<div style="flex:1;min-width:0;border:1.5px solid ${ms.accent};border-radius:10px;background:linear-gradient(180deg, #1f2124 0%, #141517 100%);padding:16px 6px;display:flex;flex-direction:column;align-items:center;gap:14px;"><div style="font-weight:800;font-size:${three ? 13 : 17}px;text-align:center;${three ? "min-height:34px;display:flex;align-items:center;" : ""}">${pt.name}</div><div id="msPt${k}" style="font-size:${three ? 28 : 40}px;font-weight:900;font-variant-numeric:tabular-nums;">${wsFmtClock(pt.sec)}</div><button id="msPb${k}" class="ws-btn ws-btn-primary" style="width:100%;margin:0;padding-left:0;padding-right:0;" onclick="msPartBtn(${k})">Start</button></div>`).join('')}</div>
+      ${step.list ? `<div id="msList" style="width:100%;max-width:340px;margin:0 auto 14px;">${step.list.map((t, k) => `<div onclick="msToggleSub(${k})" id="msSub${k}" style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #2a2a2a;font-size:17px;font-weight:700;cursor:pointer;"><span class="ms-ck" style="width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid ${ms.accent};display:flex;align-items:center;justify-content:center;font-size:14px;"></span><span>${t}</span></div>`).join('')}</div>` : ''}
       <button class="ws-btn ws-btn-secondary" onclick="msPartsBack()">Back</button>`;
   }
   function msPartsBack() { clearInterval(msPartHandle); msPartHandle = null; msRenderGrid(); }
@@ -2817,7 +2817,7 @@
     const weekday = scheduledTask ? new Date(selectedDate + 'T00:00').getDay()
       : (routineDay !== null ? routineDay : new Date().getDay());
     const steps = NIGHT_STEPS.filter(s => !s.days || s.days.includes(weekday));
-    ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Night Routine', icon: '&#127769;', done: {}, took: {} };
+    ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Night Routine', icon: '&#127769;', accent: '#8e44e8', done: {}, took: {} };
     document.getElementById('workoutSession').classList.add('open');
     msRenderGrid();
   }
