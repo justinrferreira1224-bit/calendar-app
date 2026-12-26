@@ -902,11 +902,11 @@
   }
   // Payday lives in the Monthly grid only; clear any old weekly Payday item.
   for (let day = 0; day < 7; day++) state.routines[day] = state.routines[day].filter(t => t.title !== 'Payday');
-  // "Monthly Routines" box: Monday(1) and Wednesday(3) only.
+  // "Monthly Routines" box: Wednesday(3) only.
   for (let day = 0; day < 7; day++) {
     const has = state.routines[day].some(t => t.title === 'Monthly Routines');
-    if ((day === 1 || day === 3) && !has) state.routines[day].push({ id: uid(), title: 'Monthly Routines', time: '', dur: 0 });
-    else if (day !== 1 && day !== 3 && has) state.routines[day] = state.routines[day].filter(t => t.title !== 'Monthly Routines');
+    if (day === 3 && !has) state.routines[day].push({ id: uid(), title: 'Monthly Routines', time: '', dur: 0 });
+    else if (day !== 3 && has) state.routines[day] = state.routines[day].filter(t => t.title !== 'Monthly Routines');
   }
   // One-off weekly routine boxes: each lives on a single weekday and gets a start/end time when tapped.
   const SIMPLE_ROUTINES = { 0: 'Church', 2: 'Check Emails', 4: 'Laundry', 6: 'Book Next Week' };
@@ -1029,7 +1029,7 @@
     renderCalendar();
   }
 
-  // Monthly Routines (Mon/Wed boxes): pick one of the monthly objectives, then a date, then start/end time.
+  // Monthly Routines (Wed box): pick one of the monthly objectives, then a date, then start/end time.
   // Each monthly objective can be scheduled only once per calendar month.
   function monthlyObjScheduled(name, ym) {
     // an objective that appears N times (Meal prep x2) counts as scheduled once N are on the calendar this month
