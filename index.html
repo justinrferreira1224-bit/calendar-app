@@ -3061,7 +3061,14 @@
 
         cell.onclick = () => {
           if (highlightWorkoutPick) {
-            if (isGlowPick) {
+            if (isGlowPick && pendingScheduleTitle === 'Vegas Beta') {
+              // Vegas Beta is a to-do, not a timed thing: schedule it on the day, no time asked.
+              (state.tasks[dateStr] = state.tasks[dateStr] || []).push({ id: uid(), title: 'Vegas Beta', time: '', dur: 0, done: false });
+              save();
+              highlightWorkoutPick = false; pendingRange = false; selectedDate = dateStr;
+              const wd = highlightWorkoutDay;
+              renderCalendar(); switchTab('schedule'); openRoutineDay(wd);
+            } else if (isGlowPick) {
               pendingWorkoutDate = dateStr;
               openWorkoutTimeSheet();
             } else if (isGlowTaken) {
@@ -3676,8 +3683,8 @@
       });
 
     const oneOffTasks = [...continuations, ...(state.tasks[selectedDate] || [])];
-    const vegasTasks = getRoutineTasks(selectedDate).filter(task => task.title === 'Vegas Beta' && !task.time);
-    const allTasks = [...oneOffTasks, ...getRoutineTasks(selectedDate).filter(task => task.time), ...vegasTasks];
+    const vegasTasks = oneOffTasks.filter(task => task.title === 'Vegas Beta');
+    const allTasks = [...oneOffTasks, ...getRoutineTasks(selectedDate).filter(task => task.time)];
     const done = allTasks.filter(t => t.done).length;
     document.getElementById('progressLabel').textContent =
       `${done} done · ${allTasks.length ? Math.round(done/allTasks.length*100) : 0}%`;
@@ -3885,7 +3892,7 @@
     if (t.title === 'Morning Routine') item.classList.add('task-item-morning');
     if (t.title === 'Night Routine') item.classList.add('task-item-night');
     if (t.title === 'Monthly Routines' || (isRoutine && SIMPLE_TITLES.includes(t.title))) item.classList.add('task-item-monthly');
-    if (isRoutine && options.routineTemplate && SIMPLE_TITLES.includes(t.title) && t.title !== 'Vegas Beta') {
+    if (isRoutine && options.routineTemplate && SIMPLE_TITLES.includes(t.title)) {
       item.style.cursor = 'pointer';
       item.addEventListener('click', (e) => { e.stopPropagation(); startSimpleScheduling(t.title); });
     }
@@ -3907,7 +3914,7 @@
     if (t.title === 'Buddy Read' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-buddy');
     if (t.title === 'Charging' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-charging');
     if (t.title === 'Vegas Beta' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-vegas');
-    if (t.title === 'Vegas Beta' && t.isRoutine && !options.routineTemplate) { item.style.cursor = 'pointer'; if (t.done) item.style.setProperty('--edge', '#22b866'); item.addEventListener('click', () => { window.open('https://v3gas-b3ta.vercel.app', '_blank'); if (!t.done) toggleDone(t); }); }
+    if (t.title === 'Vegas Beta' && !options.routineTemplate) { item.style.cursor = 'pointer'; if (t.done) item.style.setProperty('--edge', '#22b866'); item.addEventListener('click', () => { window.open('https://v3gas-b3ta.vercel.app', '_blank'); if (!t.done) toggleDone(t); }); }
     if (t.title === 'Pickleball') item.classList.add('task-item-pickle');
     if (isRoutine && options.routineTemplate && t.title === 'Workout') {
       item.style.cursor = 'pointer';
