@@ -3907,7 +3907,7 @@
     if (t.title === 'Buddy Read' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-buddy');
     if (t.title === 'Charging' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-charging');
     if (t.title === 'Vegas Beta' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-vegas');
-    if (t.title === 'Vegas Beta' && t.isRoutine && !options.routineTemplate) { item.style.cursor = 'pointer'; if (t.done) item.style.setProperty('--edge', '#22b866'); item.addEventListener('click', () => toggleDone(t)); }
+    if (t.title === 'Vegas Beta' && t.isRoutine && !options.routineTemplate) { item.style.cursor = 'pointer'; if (t.done) item.style.setProperty('--edge', '#22b866'); item.addEventListener('click', () => { window.open('https://v3gas-b3ta.vercel.app', '_blank'); if (!t.done) toggleDone(t); }); }
     if (t.title === 'Pickleball') item.classList.add('task-item-pickle');
     if (isRoutine && options.routineTemplate && t.title === 'Workout') {
       item.style.cursor = 'pointer';
