@@ -912,6 +912,7 @@
   // One-off weekly routine boxes: each lives on a single weekday and gets a start/end time when tapped.
   const SIMPLE_ROUTINES = { 0: 'Church', 2: 'Check Emails', 4: 'Laundry', 6: 'Book Next Week' };
   const DAILY_ROUTINES = ['Coding App Work']; // on every day, you pick start and end time
+  const UNTIMED_TASKS = ['Vegas Beta', 'Grocery shop', 'Check Emails']; // to-dos: pick a day only, never a time
   const DAY_ROUTINES = { 'Pickleball': [0, 6], 'Duolingo': [], 'Bible Study': [3, 5], 'Buddy Read': [0, 2, 4], 'Meal prep': [1], 'Grocery shop': [1], 'Clean house': [5], 'Job Searching': [6], 'Charging': [0, 1, 2, 3, 4, 5, 6], 'Vegas Beta': [0, 1, 2, 3, 4, 5, 6] }; // boxes that live on specific weekdays (Sun=0)
   const SIMPLE_TITLES = Object.values(SIMPLE_ROUTINES).concat(DAILY_ROUTINES, Object.keys(DAY_ROUTINES));
   for (let day = 0; day < 7; day++) {
@@ -3061,9 +3062,9 @@
 
         cell.onclick = () => {
           if (highlightWorkoutPick) {
-            if (isGlowPick && pendingScheduleTitle === 'Vegas Beta') {
+            if (isGlowPick && UNTIMED_TASKS.includes(pendingScheduleTitle)) {
               // Vegas Beta is a to-do, not a timed thing: schedule it on the day, no time asked.
-              (state.tasks[dateStr] = state.tasks[dateStr] || []).push({ id: uid(), title: 'Vegas Beta', time: '', dur: 0, done: false });
+              (state.tasks[dateStr] = state.tasks[dateStr] || []).push({ id: uid(), title: pendingScheduleTitle, time: '', dur: 0, done: false });
               save();
               highlightWorkoutPick = false; pendingRange = false; selectedDate = dateStr;
               const wd = highlightWorkoutDay;
@@ -3683,7 +3684,7 @@
       });
 
     const oneOffTasks = [...continuations, ...(state.tasks[selectedDate] || [])];
-    const vegasTasks = oneOffTasks.filter(task => task.title === 'Vegas Beta');
+    const vegasTasks = oneOffTasks.filter(task => UNTIMED_TASKS.includes(task.title) && !task.time);
     const allTasks = [...oneOffTasks, ...getRoutineTasks(selectedDate).filter(task => task.time)];
     const done = allTasks.filter(t => t.done).length;
     document.getElementById('progressLabel').textContent =
