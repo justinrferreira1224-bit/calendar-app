@@ -3885,7 +3885,7 @@
     if (t.title === 'Morning Routine') item.classList.add('task-item-morning');
     if (t.title === 'Night Routine') item.classList.add('task-item-night');
     if (t.title === 'Monthly Routines' || (isRoutine && SIMPLE_TITLES.includes(t.title))) item.classList.add('task-item-monthly');
-    if (isRoutine && options.routineTemplate && SIMPLE_TITLES.includes(t.title)) {
+    if (isRoutine && options.routineTemplate && SIMPLE_TITLES.includes(t.title) && t.title !== 'Vegas Beta') {
       item.style.cursor = 'pointer';
       item.addEventListener('click', (e) => { e.stopPropagation(); startSimpleScheduling(t.title); });
     }
