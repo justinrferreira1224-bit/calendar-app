@@ -3691,7 +3691,10 @@
 
     const list = document.getElementById('taskList');
     list.innerHTML = '';
+    const secHdr = txt => { const h = document.createElement('div'); h.textContent = txt; h.style.cssText = 'font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#8a9099;margin:6px 2px 8px;'; list.appendChild(h); };
+    if (vegasTasks.length) secHdr('Tasks');
     vegasTasks.forEach(t => { const top = document.createElement('div'); top.style.marginBottom = '10px'; top.appendChild(taskCard(t)); list.appendChild(top); });
+    secHdr('Schedule');
     ((state.noteEvents || {})[selectedDate] || []).slice().sort((a, b) => (a.time || '').localeCompare(b.time || '')).forEach(ev => {
       const el = document.createElement('div'); el.className = 'note-strip';
       const dur = ev.dur ? ev.dur >= 60 ? (Math.floor(ev.dur / 60) + 'h' + (ev.dur % 60 ? ' ' + (ev.dur % 60) + 'm' : '')) : ev.dur + 'm' : '';
