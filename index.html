@@ -475,7 +475,7 @@
 
   /* ---- Black steel boxes: dark brushed-metal body, thin colored edge per box ---- */
   .swipe-content.task-item-workout, .swipe-content.task-item-morning, .swipe-content.task-item-monthly, .swipe-content.task-item-pickle,
-  .swipe-content.task-item-duo, .swipe-content.task-item-bible, .swipe-content.task-item-buddy, .swipe-content.task-item-charging,
+  .swipe-content.task-item-duo, .swipe-content.task-item-bible, .swipe-content.task-item-buddy, .swipe-content.task-item-charging, .swipe-content.task-item-vegas,
   .swipe-content.task-item-app, .swipe-content.task-item-night, .swipe-content.task-item-commute, .swipe-content.task-item-work {
     background: linear-gradient(180deg, #1f2124 0%, #141517 100%);
     border: 1.5px solid var(--edge, #9aa0a6);
@@ -489,6 +489,7 @@
   .swipe-content.task-item-bible { --edge: #ffffff; }
   .swipe-content.task-item-buddy { --edge: #ec407a; }
   .swipe-content.task-item-charging { --edge: #00b8d4; }
+  .swipe-content.task-item-vegas { --edge: #aeea00; }
   .swipe-content.task-item-app { --edge: #e53935; }
   .swipe-content.task-item-night { --edge: #8e44e8; }
   .swipe-content.task-item-commute { --edge: #f57c00; }
@@ -911,7 +912,7 @@
   // One-off weekly routine boxes: each lives on a single weekday and gets a start/end time when tapped.
   const SIMPLE_ROUTINES = { 0: 'Church', 2: 'Check Emails', 4: 'Laundry', 6: 'Book Next Week' };
   const DAILY_ROUTINES = ['Coding App Work']; // on every day, you pick start and end time
-  const DAY_ROUTINES = { 'Pickleball': [0, 6], 'Duolingo': [], 'Bible Study': [3, 5], 'Buddy Read': [0, 2, 4], 'Meal prep': [1], 'Grocery shop': [1], 'Clean house': [5], 'Job Searching': [6], 'Charging': [0, 1, 2, 3, 4, 5, 6] }; // boxes that live on specific weekdays (Sun=0)
+  const DAY_ROUTINES = { 'Pickleball': [0, 6], 'Duolingo': [], 'Bible Study': [3, 5], 'Buddy Read': [0, 2, 4], 'Meal prep': [1], 'Grocery shop': [1], 'Clean house': [5], 'Job Searching': [6], 'Charging': [0, 1, 2, 3, 4, 5, 6], 'Vegas Beta': [0, 1, 2, 3, 4, 5, 6] }; // boxes that live on specific weekdays (Sun=0)
   const SIMPLE_TITLES = Object.values(SIMPLE_ROUTINES).concat(DAILY_ROUTINES, Object.keys(DAY_ROUTINES));
   for (let day = 0; day < 7; day++) {
     state.routines[day] = state.routines[day].filter(t => !SIMPLE_TITLES.includes(t.title) || t.title === SIMPLE_ROUTINES[day] || DAILY_ROUTINES.includes(t.title) || (DAY_ROUTINES[t.title] && DAY_ROUTINES[t.title].includes(day)));
@@ -3896,6 +3897,7 @@
     if (t.title === 'Bible Study' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-bible');
     if (t.title === 'Buddy Read' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-buddy');
     if (t.title === 'Charging' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-charging');
+    if (t.title === 'Vegas Beta' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-vegas');
     if (t.title === 'Pickleball') item.classList.add('task-item-pickle');
     if (isRoutine && options.routineTemplate && t.title === 'Workout') {
       item.style.cursor = 'pointer';
