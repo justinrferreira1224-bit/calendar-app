@@ -2412,11 +2412,17 @@
     return sq;
   }
   // ---- Workout playlists: 3 mood boxes per weekday (Sad / Not Ready / Angry). First tap asks for the Spotify link; hold to change it. ----
-  const PL_MOODS = [['sad', 'Sad', '\u{1F622}', '#1656d6'], ['notready', 'Not Ready', '\u{1F610}', '#22b866'], ['angry', 'Angry', '\u{1F621}', '#e53935']];
+  const PL_MOODS = [['sad', 'Sad', 'sad', '#1656d6'], ['notready', 'Not Ready', 'flat', '#22b866'], ['angry', 'Angry', 'angry', '#e53935']];
+  // Flat line-art faces drawn in the box's color (no emoji).
+  function plFace(kind, c) {
+    const eyes = kind === 'angry' ? '<path d="M13 19 L21 23 M35 19 L27 23" /><circle cx="17" cy="27" r="1.8" fill="' + c + '" stroke="none"/><circle cx="31" cy="27" r="1.8" fill="' + c + '" stroke="none"/>' : '<circle cx="17" cy="21" r="2" fill="' + c + '" stroke="none"/><circle cx="31" cy="21" r="2" fill="' + c + '" stroke="none"/>';
+    const mouth = kind === 'sad' ? '<path d="M16 35 Q24 28 32 35" />' : kind === 'angry' ? '<path d="M16 36 Q24 30 32 36" />' : '<path d="M17 33 L31 33" />';
+    return '<svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="' + c + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="20"/>' + eyes + mouth + '</svg>';
+  }
   function plDay() { const wd = getWeekday(ws.date || fmtDate(new Date())); state.playlists = state.playlists || {}; return (state.playlists[wd] = state.playlists[wd] || {}); }
   function plBoxesHtml() {
     const d = plDay();
-    return `<div style="display:flex;gap:10px;margin-bottom:4px;">${PL_MOODS.map(([k, nm, face, col]) => `<div onpointerdown="plDown('${k}')" onpointerup="plUp('${k}')" onpointerleave="plCancel()" onpointercancel="plCancel()" oncontextmenu="return false" style="flex:1;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:10px;cursor:pointer;user-select:none;-webkit-user-select:none;border:1.5px solid ${col};background:linear-gradient(180deg,#1f2124 0%,#141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 3px 10px rgba(0,0,0,.55);"><div style="font-size:38px;line-height:1;">${face}</div><div style="font-size:13px;font-weight:800;">${nm}</div><div style="font-size:10px;font-weight:700;opacity:.5;">${d[k] ? 'playlist' : 'add link'}</div></div>`).join('')}</div>`;
+    return `<div style="display:flex;gap:10px;margin-bottom:4px;">${PL_MOODS.map(([k, nm, face, col]) => `<div onpointerdown="plDown('${k}')" onpointerup="plUp('${k}')" onpointerleave="plCancel()" onpointercancel="plCancel()" oncontextmenu="return false" style="flex:1;aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:10px;cursor:pointer;user-select:none;-webkit-user-select:none;border:1.5px solid ${col};background:linear-gradient(180deg,#1f2124 0%,#141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 3px 10px rgba(0,0,0,.55);"><div style="line-height:0;">${plFace(face, col)}</div><div style="font-size:13px;font-weight:800;">${nm}</div><div style="font-size:10px;font-weight:700;opacity:.5;">${d[k] ? 'playlist' : 'add link'}</div></div>`).join('')}</div>`;
   }
   let plTimer = null, plHeld = false;
   function plDown(k) { plHeld = false; clearTimeout(plTimer); plTimer = setTimeout(() => { plHeld = true; plEdit(k); }, 600); }
