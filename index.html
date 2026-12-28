@@ -913,9 +913,12 @@
   const SIMPLE_ROUTINES = { 0: 'Church', 2: 'Check Emails', 4: 'Laundry', 6: 'Book Next Week' };
   const DAILY_ROUTINES = ['Coding App Work']; // on every day, you pick start and end time
   const UNTIMED_TASKS = ['Vegas Beta', 'Grocery shop', 'Check Emails', 'Laundry', 'Clean house', 'Book Next Week']; // to-dos: pick a day only, never a time
-  const DAY_ROUTINES = { 'Pickleball': [0, 6], 'Duolingo': [], 'Bible Study': [3, 5], 'Buddy Read': [0, 2, 4], 'Meal prep': [1], 'Grocery shop': [1], 'Clean house': [5], 'Job Searching': [6], 'Charging': [0, 1, 2, 3, 4, 5, 6], 'Vegas Beta': [0, 1, 2, 3, 4, 5, 6] }; // boxes that live on specific weekdays (Sun=0)
+  const DAY_ROUTINES = { 'Pickleball': [0, 6], 'Duolingo': [], 'Bible Study': [3, 5], 'Buddy Read': [0, 2, 4], 'Meal prep': [1], 'Grocery shop': [1], 'Clean house': [5], 'Charging': [0, 1, 2, 3, 4, 5, 6], 'Vegas Beta': [0, 1, 2, 3, 4, 5, 6] }; // boxes that live on specific weekdays (Sun=0)
   const SIMPLE_TITLES = Object.values(SIMPLE_ROUTINES).concat(DAILY_ROUTINES, Object.keys(DAY_ROUTINES));
+  // Job Searching was removed from the app: drop it from the weekly template and from today-onward on the calendar.
+  { const _t0 = fmtDate(new Date()); Object.keys(state.tasks || {}).forEach(d => { if (d >= _t0) state.tasks[d] = (state.tasks[d] || []).filter(t => t.title !== 'Job Searching'); }); }
   for (let day = 0; day < 7; day++) {
+    state.routines[day] = state.routines[day].filter(t => t.title !== 'Job Searching');
     state.routines[day] = state.routines[day].filter(t => !SIMPLE_TITLES.includes(t.title) || t.title === SIMPLE_ROUTINES[day] || DAILY_ROUTINES.includes(t.title) || (DAY_ROUTINES[t.title] && DAY_ROUTINES[t.title].includes(day)));
     Object.keys(DAY_ROUTINES).filter(n => DAY_ROUTINES[n].includes(day)).forEach(n => { if (!state.routines[day].some(t => t.title === n)) state.routines[day].push({ id: uid(), title: n, time: '', dur: 0 }); });
     DAILY_ROUTINES.forEach(n => { if (!state.routines[day].some(t => t.title === n)) state.routines[day].push({ id: uid(), title: n, time: '', dur: 0 }); });
@@ -1011,7 +1014,7 @@
   let pendingWorkJob = null;
   let pendingMonthlyObj = null;
   // Fixed lengths (minutes) for the weekly/monthly routine boxes. Anything not listed asks for a start AND end time.
-  const ROUTINE_DURS = { 'church': 120, 'check emails': 30, 'laundry': 150, 'job searching': 60, 'book next week': 60,
+  const ROUTINE_DURS = { 'church': 120, 'check emails': 30, 'laundry': 150, 'book next week': 60,
     'grocery shop': 90, 'shop for chapo': 60, 'household shopping': 60, 'home shopping': 60, 'chapo bath': 60, 'car wash': 90, 'clean house': 90, 'meal prep': 150, 'pickleball': 120, 'duolingo': 30, 'bible study': 30, 'buddy read': 45, 'charging': 60 };
   const routineDur = name => ROUTINE_DURS[String(name || '').trim().toLowerCase()] || 0;
   let pendingRange = false; // simple weekly routine (Church, Laundry...) scheduled with a start/end time
