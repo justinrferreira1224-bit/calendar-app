@@ -2415,8 +2415,8 @@
   const PL_MOODS = [['sad', 'Sad', 'sad', '#1656d6'], ['notready', 'Not Ready', 'flat', '#22b866'], ['angry', 'Angry', 'angry', '#e53935']];
   // Flat line-art faces drawn in the box's color (no emoji).
   function plFace(kind, c) {
-    const eyes = kind === 'angry' ? '<path d="M13 19 L21 23 M35 19 L27 23" /><circle cx="17" cy="27" r="1.8" fill="' + c + '" stroke="none"/><circle cx="31" cy="27" r="1.8" fill="' + c + '" stroke="none"/>' : '<circle cx="17" cy="21" r="2" fill="' + c + '" stroke="none"/><circle cx="31" cy="21" r="2" fill="' + c + '" stroke="none"/>';
-    const mouth = kind === 'sad' ? '<path d="M16 35 Q24 28 32 35" />' : kind === 'angry' ? '<path d="M16 36 Q24 30 32 36" />' : '<path d="M17 33 L31 33" />';
+    const eyes = kind === 'flat' ? '<path d="M12 17 L20 14 M36 17 L28 14" /><circle cx="17" cy="22" r="2.4" fill="' + c + '" stroke="none"/><circle cx="31" cy="22" r="2.4" fill="' + c + '" stroke="none"/>' : kind === 'angry' ? '<path d="M13 19 L21 23 M35 19 L27 23" /><circle cx="17" cy="27" r="1.8" fill="' + c + '" stroke="none"/><circle cx="31" cy="27" r="1.8" fill="' + c + '" stroke="none"/>' : '<circle cx="17" cy="21" r="2" fill="' + c + '" stroke="none"/><circle cx="31" cy="21" r="2" fill="' + c + '" stroke="none"/>';
+    const mouth = kind === 'sad' ? '<path d="M16 35 Q24 28 32 35" />' : kind === 'angry' ? '<path d="M16 36 Q24 30 32 36" />' : '<path d="M15 34 Q19.5 30 24 34 T33 34" />';
     return '<svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="' + c + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="20"/>' + eyes + mouth + '</svg>';
   }
   function plDay() { const wd = getWeekday(ws.date || fmtDate(new Date())); state.playlists = state.playlists || {}; return (state.playlists[wd] = state.playlists[wd] || {}); }
