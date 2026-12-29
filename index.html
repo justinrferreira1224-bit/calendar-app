@@ -2440,13 +2440,29 @@
   function wsWeight(name, k) { return ((state.exWeights || {})[name] || [])[k] || ''; }
   function wsEditWeight(i, k) {
     const e = ws.plan.exercises[i];
-    const v = prompt('Weight for ' + e.name + ', set ' + (k + 1) + ' (lbs)', wsWeight(e.name, k));
-    if (v === null) return;
-    const num = parseFloat(String(v).replace(/[^0-9.]/g, ''));
-    state.exWeights = state.exWeights || {}; const arr = (state.exWeights[e.name] = state.exWeights[e.name] || []);
-    while (arr.length < e.sets) arr.push('');
-    arr[k] = isFinite(num) && num > 0 ? String(num) : '';
-    save(); wsRenderGrid();
+    const old = document.getElementById('wtSheet'); if (old) old.remove();
+    const el = document.createElement('div'); el.id = 'wtSheet';
+    el.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);display:flex;align-items:flex-start;justify-content:center;padding-top:22vh;';
+    el.innerHTML = `<div style="width:min(320px,86vw);border:1.5px solid #1656d6;border-radius:12px;padding:18px 16px 14px;background:linear-gradient(180deg,#1f2124 0%,#141517 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 30px rgba(0,0,0,.7);">
+      <div style="font-weight:800;font-size:16px;">${e.name}</div>
+      <div style="font-size:12px;font-weight:700;opacity:.55;margin:2px 0 12px;">Set ${k + 1} weight (lbs)</div>
+      <input id="wtInput" type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]*" autocomplete="off" value="${wsWeight(e.name, k)}" style="width:100%;box-sizing:border-box;font-size:28px;font-weight:900;text-align:center;padding:12px;border-radius:10px;border:1.5px solid #4a4f57;background:#0f1011;color:#fff;outline:none;">
+      <div style="display:flex;gap:10px;margin-top:14px;"><div id="wtCancel" style="flex:1;text-align:center;padding:12px 0;border-radius:10px;font-weight:800;cursor:pointer;background:#1f1f1f;color:#ccc;border:1px solid #2a2a2a;">Cancel</div><div id="wtOk" style="flex:1;text-align:center;padding:12px 0;border-radius:10px;font-weight:800;cursor:pointer;background:#1656d6;color:#fff;">OK</div></div></div>`;
+    document.body.appendChild(el);
+    const inp = document.getElementById('wtInput');
+    inp.focus(); inp.select();
+    const close = () => el.remove();
+    const commit = () => {
+      const num = parseFloat(String(inp.value).replace(/[^0-9.]/g, ''));
+      state.exWeights = state.exWeights || {}; const arr = (state.exWeights[e.name] = state.exWeights[e.name] || []);
+      while (arr.length < e.sets) arr.push('');
+      arr[k] = isFinite(num) && num > 0 ? String(num) : '';
+      save(); close(); wsRenderGrid();
+    };
+    document.getElementById('wtOk').onclick = commit;
+    document.getElementById('wtCancel').onclick = close;
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') commit(); });
+    el.addEventListener('click', ev => { if (ev.target === el) close(); });
   }
   function wsSetSide(sd) { ws.side = sd; wsRenderGrid(); }
   function wsRenderGrid() {
