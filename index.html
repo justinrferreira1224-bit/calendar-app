@@ -2842,6 +2842,8 @@
     const on = ms.sub[key]; msPaintSub(k, on); msSaveProgress();
     // "Set timer for 1 hr" runs the iPhone Shortcut named "1 Hour Timer" when it gets checked.
     if (on && /^set timer for 1 hr/i.test(String(((ms.steps[ms.index] || {}).list || [])[k] || ''))) { try { window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('1 Hour Timer'); } catch (e) {} }
+    // "Set route to work" opens Apple Maps with directions to CarMax Pleasanton.
+    if (on && /^set route to work/i.test(String(((ms.steps[ms.index] || {}).list || [])[k] || ''))) { try { window.open('https://maps.apple.com/?daddr=' + encodeURIComponent('CarMax Pleasanton, CA') + '&dirflg=d', '_blank'); } catch (e) {} }
     if (ms.parts && ms.steps[ms.index].parts) msMaybeClosePartsStep();
   }
   // A step split into parts (Brush Teeth / Floss): each part has its own Start button and timer.
