@@ -2798,6 +2798,7 @@
     ms.index = i;
     const step = ms.steps[i];
     if (step.parts) { msOpenParts(i); return; }
+    if (ms.done[i]) Object.keys(ms.sub || {}).forEach(key => { if (key.startsWith(i + '-')) delete ms.sub[key]; }); // re-doing a finished step starts clean
     msSetProgress(`Step ${i + 1} of ${ms.steps.length}`);
     document.getElementById('wsBody').innerHTML = `
       <div class="ws-kicker">${ms.name}</div>
@@ -2810,16 +2811,22 @@
       ${step.name === 'Chapo Potty' ? '<div id="pottyWrap" style="width:100%;margin-top:14px;">' + pottyBoxesHtml() + '</div>' : ''}
       </div>
       <button class="ws-btn ws-btn-primary" onclick="msStepDone()">Done</button>
+      ${step.list ? '<button class="ws-btn ws-btn-secondary" onclick="msSaveStep()" style="margin-top:10px;">Save</button>' : ''}
       <button class="ws-btn ws-btn-secondary" onclick="msRenderGrid()" style="margin-top:10px;">Back</button>`;
+    if (step.list) msPaintSaved();
     msStartCountdown(step.sec,
       () => { const el = document.getElementById('wsClock'); if (el) el.textContent = wsFmtClock(ms.secondsLeft); const rg = document.getElementById('msRing'); if (rg) rg.setAttribute('stroke-dashoffset', (653.5 * (1 - ms.secondsLeft / step.sec)).toFixed(1)); },
       () => msStepDone()
     );
   }
+  function msPaintSub(k, on) {
+    const row = document.getElementById('msSub' + k); if (!row) return;
+    row.style.opacity = on ? '.5' : '1'; row.querySelector('.ms-ck').innerHTML = on ? '&#10003;' : ''; row.querySelector('.ms-ck').style.background = on ? '#22b866' : 'transparent'; row.querySelector('.ms-ck').style.borderColor = on ? '#22b866' : ms.accent;
+  }
+  function msPaintSaved() { const st = ms.steps[ms.index]; (st.list || []).forEach((_, k) => { if ((ms.sub || {})[ms.index + '-' + k]) msPaintSub(k, true); }); }
   function msToggleSub(k) {
     ms.sub = ms.sub || {}; const key = ms.index + '-' + k; ms.sub[key] = !ms.sub[key];
-    const row = document.getElementById('msSub' + k), on = ms.sub[key];
-    row.style.opacity = on ? '.5' : '1'; row.querySelector('.ms-ck').innerHTML = on ? '&#10003;' : ''; row.querySelector('.ms-ck').style.background = on ? '#22b866' : 'transparent'; row.querySelector('.ms-ck').style.borderColor = on ? '#22b866' : ms.accent;
+    const on = ms.sub[key]; msPaintSub(k, on); msSaveProgress();
     // "Set timer for 1 hr" runs the iPhone Shortcut named "1 Hour Timer" when it gets checked.
     if (on && /^set timer for 1 hr/i.test(String(((ms.steps[ms.index] || {}).list || [])[k] || ''))) { try { window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('1 Hour Timer'); } catch (e) {} }
     if (ms.parts && ms.steps[ms.index].parts) msMaybeClosePartsStep();
@@ -2828,8 +2835,10 @@
   let msPartHandle = null;
   function msOpenParts(i) {
     const step = ms.steps[i];
-    ms.parts = step.parts.map(p => ({ name: p.name, sec: p.sec, left: p.sec, state: 'idle' }));
-    ms.index = i; ms.sub = ms.sub || {}; Object.keys(ms.sub).forEach(key => { if (key.startsWith(i + '-')) delete ms.sub[key]; });
+    ms.index = i; ms.sub = ms.sub || {}; ms.partsSaved = ms.partsSaved || {};
+    if (ms.done[i]) { Object.keys(ms.sub).forEach(key => { if (key.startsWith(i + '-')) delete ms.sub[key]; }); delete ms.partsSaved[i]; } // re-doing a finished step starts clean
+    const sv = ms.partsSaved[i] || [];
+    ms.parts = step.parts.map((p, k) => (sv[k] && sv[k].done) ? { name: p.name, sec: p.sec, left: sv[k].left, state: 'done' } : { name: p.name, sec: p.sec, left: p.sec, state: 'idle' });
     const three = ms.parts.length > 2;
     msSetProgress(`Step ${i + 1} of ${ms.steps.length}`);
     document.getElementById('wsBody').innerHTML = `
@@ -2838,7 +2847,10 @@
       ${step.name === 'Chapo' ? '<div id="pottyWrap" style="width:100%;max-width:380px;margin:0 auto 4px;">' + pottyBoxesHtml() + '</div>' : ''}
       <div style="display:flex;gap:${three ? 8 : 12}px;width:100%;max-width:380px;margin:6px auto 16px;">${ms.parts.map((pt, k) => `<div style="flex:1;min-width:0;border:1.5px solid ${ms.accent};border-radius:10px;background:linear-gradient(180deg, #1f2124 0%, #141517 100%);padding:16px 6px;display:flex;flex-direction:column;align-items:center;gap:14px;"><div style="font-weight:800;font-size:${three ? 13 : 17}px;text-align:center;${three ? "min-height:34px;display:flex;align-items:center;" : ""}">${pt.name}</div><div id="msPt${k}" style="font-size:${three ? 28 : 40}px;font-weight:900;font-variant-numeric:tabular-nums;">${wsFmtClock(pt.sec)}</div><button id="msPb${k}" class="ws-btn ws-btn-primary" style="width:100%;margin:0;padding-left:0;padding-right:0;" onclick="msPartBtn(${k})">Start</button></div>`).join('')}</div>
       ${step.list ? `<div id="msList" style="width:100%;max-width:340px;margin:0 auto 14px;">${step.list.map((t, k) => `<div onclick="msToggleSub(${k})" id="msSub${k}" style="display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #2a2a2a;font-size:17px;font-weight:700;cursor:pointer;"><span class="ms-ck" style="width:24px;height:24px;box-sizing:border-box;border-radius:50%;border:1.5px solid ${ms.accent};display:flex;align-items:center;justify-content:center;font-size:14px;"></span><span>${t}</span></div>`).join('')}</div>` : ''}
-      <button class="ws-btn ws-btn-secondary" onclick="msPartsBack()">Back</button>`;
+      <button class="ws-btn ws-btn-primary" onclick="msSaveStep()">Save</button>
+      <button class="ws-btn ws-btn-secondary" onclick="msPartsBack()" style="margin-top:10px;">Back</button>`;
+    ms.parts.forEach((pt, k) => { if (pt.state === 'done') msPartUi(k); });
+    if (step.list) msPaintSaved();
   }
   function msPartsBack() { clearInterval(msPartHandle); msPartHandle = null; msRenderGrid(); }
   function msPartUi(k) {
@@ -2860,6 +2872,7 @@
   function msPartFinish(k) {
     clearInterval(msPartHandle); msPartHandle = null;
     ms.parts[k].state = 'done'; msPartUi(k);
+    msRecordParts(); msSaveProgress();
     msMaybeClosePartsStep();
   }
   // A parts step (Dental Care) only closes once every timer is finished AND every checklist note is checked.
@@ -2952,8 +2965,11 @@
 
   // Progress (which steps are done) is kept per routine per day, so you can step away and come back.
   function msKey() { return (ms.task ? selectedDate : fmtDate(new Date())) + '|' + ms.name; }
-  function msSaveProgress() { if (!ms) return; state.msProgress = state.msProgress || {}; state.msProgress[msKey()] = { done: { ...ms.done }, took: { ...(ms.took || {}) } }; save(); }
-  function msRestoreProgress() { const r = ((state.msProgress || {})[msKey()]); if (r) { ms.done = { ...r.done }; ms.took = { ...r.took }; } }
+  function msSaveProgress() { if (!ms) return; state.msProgress = state.msProgress || {}; state.msProgress[msKey()] = { done: { ...ms.done }, took: { ...(ms.took || {}) }, sub: { ...(ms.sub || {}) }, parts: JSON.parse(JSON.stringify(ms.partsSaved || {})) }; save(); }
+  function msRestoreProgress() { const r = ((state.msProgress || {})[msKey()]); if (r) { ms.done = { ...r.done }; ms.took = { ...r.took }; ms.sub = { ...(r.sub || {}) }; ms.partsSaved = JSON.parse(JSON.stringify(r.parts || {})); } }
+  // Save from inside a step (Dental Care, Vitamins & Meds, Get Ready...): keeps what's checked / finished, then closes.
+  function msSaveStep() { clearInterval(msPartHandle); msPartHandle = null; clearInterval(msTimerHandle); msTimerHandle = null; msRecordParts(); msSaveProgress(); exitMorningSession(); }
+  function msRecordParts() { if (!ms || !ms.parts) return; ms.partsSaved = ms.partsSaved || {}; ms.partsSaved[ms.index] = ms.parts.map(p => ({ done: p.state === 'done', left: p.state === 'done' ? p.left : p.sec })); }
   function msFinishSession() {
     if (ms && Object.keys(ms.done).length < ms.steps.length) { msSaveProgress(); exitMorningSession(); return; } // not finished: just save where you are
     if (ms) msSaveProgress();
