@@ -2436,6 +2436,18 @@
     if (url) d[k] = url; else delete d[k];
     save(); wsRenderGrid();
   }
+  // Weight per set, remembered per exercise (so next session starts with what you used last time).
+  function wsWeight(name, k) { return ((state.exWeights || {})[name] || [])[k] || ''; }
+  function wsEditWeight(i, k) {
+    const e = ws.plan.exercises[i];
+    const v = prompt('Weight for ' + e.name + ', set ' + (k + 1) + ' (lbs)', wsWeight(e.name, k));
+    if (v === null) return;
+    const num = parseFloat(String(v).replace(/[^0-9.]/g, ''));
+    state.exWeights = state.exWeights || {}; const arr = (state.exWeights[e.name] = state.exWeights[e.name] || []);
+    while (arr.length < e.sets) arr.push('');
+    arr[k] = isFinite(num) && num > 0 ? String(num) : '';
+    save(); wsRenderGrid();
+  }
   function wsSetSide(sd) { ws.side = sd; wsRenderGrid(); }
   function wsRenderGrid() {
     clearInterval(wsTimerHandle); wsTimerHandle = null;
@@ -2451,7 +2463,8 @@
         const pills = Array.from({ length: e.sets }, (_, k) => {
           const r = Array.isArray(e.reps) ? e.reps[k] : e.reps, lbl = typeof r === 'string' ? r : r;
           const f = k < n;
-          return `<div class="wk-pill${f ? ' on' : ''}" onclick="wsTapSet(${i},${k})">${lbl}</div>`;
+          const w = wsWeight(e.name, k);
+          return `<div style="flex:1;display:flex;flex-direction:column;gap:5px;min-width:0;"><div class="wk-pill${f ? ' on' : ''}" style="flex:none;" onclick="wsTapSet(${i},${k})">${lbl}</div><div onclick="wsEditWeight(${i},${k})" style="text-align:center;font-size:12px;font-weight:800;padding:6px 0;border-radius:7px;cursor:pointer;color:${w ? '#e8e8e8' : '#6b7280'};border:1px dashed ${w ? '#4a4f57' : '#2f3237'};">${w ? w + ' lb' : '+ lb'}</div></div>`;
         }).join('');
         return `<div class="wk-card${on ? ' done' : ''}">
           <div style="position:relative;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:11px;"><span style="font-weight:800;font-size:16px;">${e.name}</span>${on ? '<span class="wk-done" style="font-size:12px;">DONE</span>' : '<span style="font-size:11px;font-weight:700;color:#8a9099;">' + n + '/' + e.sets + ' sets</span>'}</div>
