@@ -2775,7 +2775,7 @@
   function pottyNight() { return ms && ms.name === 'Night Routine'; }
   function pottyState(k) {
     const p = pottyDay();
-    if (!pottyNight()) return p['am' + k] === true ? 'yes' : 'none';
+    if (!pottyNight()) return p['am' + k] === true ? 'yes' : p['am' + k] === false ? 'no' : 'none';
     const v = p['pm' + k];
     if (v === true) return 'yes';
     if (v === false || p['am' + k] === false) return 'no';
