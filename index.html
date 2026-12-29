@@ -2752,6 +2752,7 @@
       : (routineDay !== null ? routineDay : new Date().getDay());
     const steps = MORNING_STEPS.filter(s => !s.days || s.days.includes(weekday));
     ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Morning Routine', icon: '&#9728;&#65039;', accent: '#e0b400', done: {}, took: {} };
+    msRestoreProgress();
     document.getElementById('workoutSession').classList.add('open');
     msRenderGrid();
   }
@@ -2766,7 +2767,7 @@
     document.getElementById('wsBody').innerHTML = `
       <div class="ws-kicker">${ms.name}</div>
       <div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:10px;width:100%;max-width:420px;margin:18px auto 22px;">${ms.steps.map(box).join('')}${Array.from({ length: Math.max(0, cols * cols - ms.steps.length) }, () => `<div style="aspect-ratio:1/1;border:1.5px dashed #2f3236;border-radius:10px;"></div>`).join('')}</div>
-      <button class="ws-btn ws-btn-primary" onclick="msFinishSession()">Finish routine</button>`;
+      <button class="ws-btn ws-btn-primary" onclick="msFinishSession()">${d >= n ? 'Finish routine' : 'Save'}</button>`;
     // one line per name: shrink the text until it fits its box
     document.querySelectorAll('#wsBody .ms-nm').forEach(el => { const w = el.parentElement.clientWidth - 12; let f = parseFloat(el.style.fontSize) || 12; while (el.scrollWidth > w && f > 7) { f -= 0.5; el.style.fontSize = f + 'px'; } });
   }
@@ -2875,6 +2876,7 @@
     ms.done[ms.index] = true;
     ms.took = ms.took || {};
     ms.took[ms.index] = typeof tookOverride === 'number' ? Math.max(1, tookOverride) : Math.max(1, ms.steps[ms.index].sec - Math.max(0, ms.secondsLeft));
+    msSaveProgress();
     if (Object.keys(ms.done).length >= ms.steps.length) msRenderComplete(); else msRenderGrid();
   }
 
@@ -2883,6 +2885,7 @@
       : (routineDay !== null ? routineDay : new Date().getDay());
     const steps = NIGHT_STEPS.filter(s => !s.days || s.days.includes(weekday));
     ms = { task: scheduledTask, steps, index: 0, secondsLeft: 0, name: 'Night Routine', icon: '&#127769;', accent: '#8e44e8', done: {}, took: {} };
+    msRestoreProgress();
     document.getElementById('workoutSession').classList.add('open');
     msRenderGrid();
   }
@@ -2947,7 +2950,13 @@
     `;
   }
 
+  // Progress (which steps are done) is kept per routine per day, so you can step away and come back.
+  function msKey() { return (ms.task ? selectedDate : fmtDate(new Date())) + '|' + ms.name; }
+  function msSaveProgress() { if (!ms) return; state.msProgress = state.msProgress || {}; state.msProgress[msKey()] = { done: { ...ms.done }, took: { ...(ms.took || {}) } }; save(); }
+  function msRestoreProgress() { const r = ((state.msProgress || {})[msKey()]); if (r) { ms.done = { ...r.done }; ms.took = { ...r.took }; } }
   function msFinishSession() {
+    if (ms && Object.keys(ms.done).length < ms.steps.length) { msSaveProgress(); exitMorningSession(); return; } // not finished: just save where you are
+    if (ms) msSaveProgress();
     if (ms && ms.task) {
       ms.task.done = true;
       save();
