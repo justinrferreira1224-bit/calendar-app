@@ -2819,12 +2819,14 @@
     ms.sub = ms.sub || {}; const key = ms.index + '-' + k; ms.sub[key] = !ms.sub[key];
     const row = document.getElementById('msSub' + k), on = ms.sub[key];
     row.style.opacity = on ? '.5' : '1'; row.querySelector('.ms-ck').innerHTML = on ? '&#10003;' : ''; row.querySelector('.ms-ck').style.background = on ? '#22b866' : 'transparent'; row.querySelector('.ms-ck').style.borderColor = on ? '#22b866' : ms.accent;
+    if (ms.parts && ms.steps[ms.index].parts) msMaybeClosePartsStep();
   }
   // A step split into parts (Brush Teeth / Floss): each part has its own Start button and timer.
   let msPartHandle = null;
   function msOpenParts(i) {
     const step = ms.steps[i];
     ms.parts = step.parts.map(p => ({ name: p.name, sec: p.sec, left: p.sec, state: 'idle' }));
+    ms.index = i; ms.sub = ms.sub || {}; Object.keys(ms.sub).forEach(key => { if (key.startsWith(i + '-')) delete ms.sub[key]; });
     const three = ms.parts.length > 2;
     msSetProgress(`Step ${i + 1} of ${ms.steps.length}`);
     document.getElementById('wsBody').innerHTML = `
@@ -2855,10 +2857,16 @@
   function msPartFinish(k) {
     clearInterval(msPartHandle); msPartHandle = null;
     ms.parts[k].state = 'done'; msPartUi(k);
-    if (ms.parts.every(x => x.state === 'done')) {
-      const total = ms.parts.reduce((n, x) => n + (x.sec - x.left), 0);
-      setTimeout(() => msStepDone(total), 600);
-    }
+    msMaybeClosePartsStep();
+  }
+  // A parts step (Dental Care) only closes once every timer is finished AND every checklist note is checked.
+  function msMaybeClosePartsStep() {
+    const step = ms.steps[ms.index];
+    if (!ms.parts || !ms.parts.length || !ms.parts.every(x => x.state === 'done')) return;
+    if (step.list && !step.list.every((_, k) => (ms.sub || {})[ms.index + '-' + k])) return;
+    if (ms.closing) return; ms.closing = true;
+    const total = ms.parts.reduce((n, x) => n + (x.sec - x.left), 0);
+    setTimeout(() => { ms.closing = false; msStepDone(total); }, 600);
   }
   function msStepDone(tookOverride) {
     clearInterval(msTimerHandle); msTimerHandle = null;
