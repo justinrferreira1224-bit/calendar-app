@@ -2819,6 +2819,8 @@
     ms.sub = ms.sub || {}; const key = ms.index + '-' + k; ms.sub[key] = !ms.sub[key];
     const row = document.getElementById('msSub' + k), on = ms.sub[key];
     row.style.opacity = on ? '.5' : '1'; row.querySelector('.ms-ck').innerHTML = on ? '&#10003;' : ''; row.querySelector('.ms-ck').style.background = on ? '#22b866' : 'transparent'; row.querySelector('.ms-ck').style.borderColor = on ? '#22b866' : ms.accent;
+    // "Set timer for 1 hr" runs the iPhone Shortcut named "1 Hour Timer" when it gets checked.
+    if (on && /^set timer for 1 hr/i.test(String(((ms.steps[ms.index] || {}).list || [])[k] || ''))) { try { window.location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('1 Hour Timer'); } catch (e) {} }
     if (ms.parts && ms.steps[ms.index].parts) msMaybeClosePartsStep();
   }
   // A step split into parts (Brush Teeth / Floss): each part has its own Start button and timer.
