@@ -2967,8 +2967,8 @@
   function msKey() { return (ms.task ? selectedDate : fmtDate(new Date())) + '|' + ms.name; }
   function msSaveProgress() { if (!ms) return; state.msProgress = state.msProgress || {}; state.msProgress[msKey()] = { done: { ...ms.done }, took: { ...(ms.took || {}) }, sub: { ...(ms.sub || {}) }, parts: JSON.parse(JSON.stringify(ms.partsSaved || {})) }; save(); }
   function msRestoreProgress() { const r = ((state.msProgress || {})[msKey()]); if (r) { ms.done = { ...r.done }; ms.took = { ...r.took }; ms.sub = { ...(r.sub || {}) }; ms.partsSaved = JSON.parse(JSON.stringify(r.parts || {})); } }
-  // Save from inside a step (Dental Care, Vitamins & Meds, Get Ready...): keeps what's checked / finished, then closes.
-  function msSaveStep() { clearInterval(msPartHandle); msPartHandle = null; clearInterval(msTimerHandle); msTimerHandle = null; msRecordParts(); msSaveProgress(); exitMorningSession(); }
+  // Save from inside a step (Dental Care, Vitamins & Meds, Get Ready...): keeps what's checked / finished, then goes back to the routine grid.
+  function msSaveStep() { clearInterval(msPartHandle); msPartHandle = null; clearInterval(msTimerHandle); msTimerHandle = null; msRecordParts(); msSaveProgress(); msRenderGrid(); }
   function msRecordParts() { if (!ms || !ms.parts) return; ms.partsSaved = ms.partsSaved || {}; ms.partsSaved[ms.index] = ms.parts.map(p => ({ done: p.state === 'done', left: p.state === 'done' ? p.left : p.sec })); }
   function msFinishSession() {
     if (ms && Object.keys(ms.done).length < ms.steps.length) { msSaveProgress(); exitMorningSession(); return; } // not finished: just save where you are
