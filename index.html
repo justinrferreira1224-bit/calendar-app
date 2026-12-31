@@ -984,7 +984,7 @@
         pendingCardio = o.name;
         closeJobPickSheet();
         beginWorkoutScheduling();
-        if (o.name === 'Pickleball') { pendingCardio = null; pendingScheduleTitle = 'Pickleball'; pendingScheduleDur = 120; } // plain 2 hr task, no workout
+        if (o.name === 'Pickleball') { pendingCardio = null; pendingScheduleTitle = 'Pickleball'; pendingScheduleDur = 60; } // plain 1 hr task, no workout
       };
       row.appendChild(chip);
     });
@@ -1017,8 +1017,8 @@
   let pendingWorkJob = null;
   let pendingMonthlyObj = null;
   // Fixed lengths (minutes) for the weekly/monthly routine boxes. Anything not listed asks for a start AND end time.
-  const ROUTINE_DURS = { 'church': 120, 'check emails': 30, 'laundry': 150, 'book next week': 60,
-    'grocery shop': 90, 'shop for chapo': 60, 'household shopping': 60, 'home shopping': 60, 'chapo bath': 60, 'car wash': 90, 'clean house': 90, 'meal prep': 150, 'pickleball': 120, 'duolingo': 30, 'bible study': 30, 'buddy read': 45, 'charging': 60 };
+  const ROUTINE_DURS = { 'church': 120, 'check emails': 30, 'laundry': 150, 'schedule work week': 0, 'schedule tomorrow': 0,
+    'grocery shop': 90, 'shop for chapo': 60, 'household shopping': 60, 'home shopping': 60, 'chapo bath': 60, 'car wash': 90, 'clean house': 90, 'meal prep': 150, 'pickleball': 60, 'duolingo': 30, 'bible study': 30, 'buddy read': 45, 'charging': 60 };
   const routineDur = name => ROUTINE_DURS[String(name || '').trim().toLowerCase()] || 0;
   let pendingRange = false; // simple weekly routine (Church, Laundry...) scheduled with a start/end time
   const CODING_APPS = ['Vegas Beta', 'Calendar App'];
@@ -2687,7 +2687,7 @@
     wsRenderGrid();
   }
 
-  const CARDIO_OPTIONS = [{ name: 'Pickleball', detail: '2 hr game', totalSec: 120 * 60 }, { name: 'Chapo Walk', detail: '40 min walk with Chapo', totalSec: 40 * 60 }];
+  const CARDIO_OPTIONS = [{ name: 'Pickleball', detail: '1 hr game', totalSec: 60 * 60 }, { name: 'Chapo Walk', detail: '40 min walk with Chapo', totalSec: 40 * 60 }];
 
   function wsPickCardio(name) {
     const all = [ws.cardioBase].concat(CARDIO_OPTIONS);
