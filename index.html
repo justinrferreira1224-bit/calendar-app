@@ -4041,6 +4041,8 @@
     if (t.title === 'Charging' && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-charging');
     if ((t.title === 'Vegas Beta' || t.title === 'Schedule Tomorrow') && (isRoutine ? options.routineTemplate : !passive)) item.classList.add('task-item-vegas');
     if (t.title === 'Vegas Beta' && !options.routineTemplate) { item.style.cursor = 'pointer'; if (t.done) item.style.setProperty('--edge', '#22b866'); item.addEventListener('click', () => { window.open('https://v3gas-b3ta.vercel.app', '_blank'); if (!t.done) toggleDone(t); }); }
+    // every to-do in the Tasks section (no time) gets the white edge
+    if (UNTIMED_TASKS.includes(t.title) && (isRoutine ? options.routineTemplate : !passive)) { item.classList.remove('task-item-monthly'); item.classList.add('task-item-vegas'); }
     if (t.title === 'Pickleball') item.classList.add('task-item-pickle');
     if (isRoutine && options.routineTemplate && t.title === 'Workout') {
       item.style.cursor = 'pointer';
