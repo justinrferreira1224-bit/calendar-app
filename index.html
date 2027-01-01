@@ -950,7 +950,8 @@
   let pendingWorkoutDate = null;
   const WORKOUT_DURATION_MIN = 60; // 15m stretch + 45m lift
   const MORNING_DURATION_MIN = 90; // longest version (shave day) of the morning routine
-  const NIGHT_DURATION_MIN = 94;   // all 9 steps (the 10-min activity is always one of chess/duolingo/bible)
+  const NIGHT_DURATION_MIN = 60;   // Night Routine block is 1 hr
+  { const _tn = fmtDate(new Date()); Object.keys(state.tasks || {}).forEach(d => { if (d >= _tn) (state.tasks[d] || []).forEach(t => { if (t.title === 'Night Routine' && t.dur === 94) t.dur = 60; }); }); } // already-scheduled nights from today on
 
   // Which routine is currently being scheduled via the gold-glow calendar pick.
   let pendingScheduleTitle = 'Workout';
